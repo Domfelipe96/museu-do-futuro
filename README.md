@@ -7,10 +7,10 @@ Modelo de Projeto Integrador Multidisciplinar (PIM) do 2º semestre de ADS: sist
 O sistema original, feito em C para rodar no terminal do Windows em 2023, ganhou uma versão web no mesmo padrão dos projetos atuais do autor:
 
 - **Site:** https://domfelipe96.github.io/museu-do-futuro/
-- Página do museu com os 4 temas em exposição
-- Compra de ingresso (integral, meia-entrada ou isenta) com o mesmo fluxo do original
-- Questionário de opinião por tema, com as perguntas originais
-- Área do staff com respostas registradas e estatísticas por tema (equivalente web do antigo `respostas.csv`)
+- Página do museu com 4 temas atualizados de esportes e artes (Copa do Mundo Feminina 2027 no Brasil, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo), escolhidos pelo autor em 25/12/2026
+- Enquete específica em cada tema, com voto salvo no banco (um por pessoa, com troca) e resultados em porcentagem
+- Conta própria com tela de perfil (estatísticas e histórico de visitas), compra de ingresso (integral, meia-entrada ou isenta) salva no banco e questionário de opinião por tema
+- Área do staff com respostas registradas, estatísticas por tema e totais das enquetes (equivalente web do antigo `respostas.csv`); visitas dos temas originais continuam exibidas com os nomes da época
 - Código em `docs/` (HTML, CSS e JavaScript), publicado via GitHub Pages a partir da `main`
 
 ## Original (2023)
@@ -23,6 +23,6 @@ Preservado na raiz do repositório como registro histórico:
 - `PIM 2 SEMESTRE FINALIZADO.pdf` — documentação do projeto
 - `BANNER PIM.jpg` e `MAPEAMENTO HENRIQUE.png` — material de apresentação
 
-Temas da exposição: 100 anos da Semana de Arte Moderna, 150 anos de Santos Dumont, Jogos Olímpicos de Paris 2024 e 20ª Semana Nacional de Ciência e Tecnologia.
+Temas originais da exposição (2023): 100 anos da Semana de Arte Moderna, 150 anos de Santos Dumont, Jogos Olímpicos de Paris 2024 e 20ª Semana Nacional de Ciência e Tecnologia.
 
 Autor: Felipe Domiciano de Menezes.

@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Museu do Futuro — Bilheteria</title>
-<meta name="description" content="Museu multitemático: compre seu ingresso, escolha um tema e conte o que você conhece sobre ele. Versão web remodernizada do PIM do 2º semestre de ADS.">
-<link rel="stylesheet" href="style.css?v=2">
+<meta name="description" content="Museu de esportes e artes: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo. Compre seu ingresso, vote nas enquetes e conte o que você conhece sobre cada tema.">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="topo">
   <a class="logo" href="#inicio">🏛️ Museu do Futuro</a>
   <nav>
-    <a href="#temas">Temas</a>
+    <a href="#temas">Temas e enquetes</a>
     <a href="#comprar">Comprar ingresso</a>
     <a href="#conta" id="link-conta">Entrar</a>
     <a href="#staff" id="link-staff" hidden>Staff</a>
@@ -21,7 +21,7 @@
 <main id="inicio">
   <section class="hero">
     <h1>Um museu, quatro mundos.</h1>
-    <p>Arte moderna, aviação, esporte e ciência no mesmo lugar. Escolha seu ingresso, escolha seu tema e conte pra gente o que você conhece sobre ele.</p>
+    <p>Esportes e artes no mesmo lugar: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, arte urbana e cinema brasileiro. Escolha seu ingresso, vote nas enquetes de cada tema e conte pra gente o que você conhece sobre ele.</p>
     <a class="botao" href="#comprar">Comprar ingresso</a>
     <p class="nota">Versão web remodernizada do projeto integrador do 2º semestre de ADS (2023), originalmente um sistema em C no terminal.</p>
   </section>
@@ -33,10 +33,6 @@
 
   <section id="conta">
     <h2>Minha conta</h2>
-    <div id="conta-logada" class="confirmacao" hidden>
-      <p id="conta-resumo"></p>
-      <button class="botao" id="btn-sair" type="button">Sair</button>
-    </div>
     <form id="form-conta" novalidate>
       <label id="campo-nome" hidden>Seu nome
         <input id="conta-nome" type="text" autocomplete="name" placeholder="Nome completo">
@@ -90,12 +86,32 @@
       <button class="botao" type="submit" id="btn-comprar">Finalizar compra</button>
     </form>
     <div id="confirmacao" class="confirmacao" hidden></div>
-    <div id="minhas" hidden>
-      <h3>Minhas visitas</h3>
-      <div class="tabela-wrap"><table>
-        <thead><tr><th>Ingresso</th><th>Tema</th><th>Data</th></tr></thead>
-        <tbody id="lista-minhas"></tbody>
-      </table></div>
+  </section>
+
+  <section id="perfil" hidden>
+    <button class="botao-secundario" id="btn-voltar-perfil" type="button">← Voltar</button>
+    <div class="perfil-cabecalho">
+      <div class="avatar" id="perfil-avatar" aria-hidden="true">?</div>
+      <div>
+        <h2 id="perfil-nome">Meu perfil</h2>
+        <p class="nota" id="perfil-email"></p>
+        <span class="selo" id="perfil-selo">Cliente</span>
+      </div>
+    </div>
+    <div class="grade estatisticas-perfil">
+      <article class="cartao"><h3 id="stat-visitas">–</h3><p>Visitas feitas</p></article>
+      <article class="cartao"><h3 id="stat-temas">–</h3><p>Temas visitados</p></article>
+      <article class="cartao"><h3 id="stat-enquetes">–</h3><p>Enquetes respondidas</p></article>
+      <article class="cartao"><h3 id="stat-investido">–</h3><p>Total investido</p></article>
+    </div>
+    <h3>Minhas visitas</h3>
+    <div class="tabela-wrap"><table>
+      <thead><tr><th>Ingresso</th><th>Tema</th><th>Data</th></tr></thead>
+      <tbody id="lista-minhas"></tbody>
+    </table></div>
+    <div class="perfil-acoes">
+      <button class="botao" id="btn-perfil-comprar" type="button">Comprar ingresso</button>
+      <button class="botao-secundario" id="btn-sair" type="button">Sair da conta</button>
     </div>
   </section>
 
@@ -103,6 +119,8 @@
     <h2>Área do staff</h2>
     <p>Respostas registradas no banco e estatísticas por tema — o equivalente web do antigo <code>respostas.csv</code>.</p>
     <div id="estatisticas" class="grade"></div>
+    <h3>Enquetes por tema</h3>
+    <div id="staff-enquetes" class="grade"></div>
     <div class="tabela-wrap">
       <table>
         <thead><tr><th>Nome</th><th>Ingresso</th><th>Tema</th><th>Opinião</th><th>Data</th></tr></thead>
@@ -117,6 +135,6 @@
   <p>Museu do Futuro — projeto de Felipe Domiciano de Menezes. Original em C (2023) preservado neste repositório.</p>
 </footer>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

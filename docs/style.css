@@ -41,3 +41,28 @@ th,td{padding:.65rem .8rem;text-align:left;border-bottom:1px solid #2a2f5c;font-
 th{color:var(--destaque)}
 footer{text-align:center;color:var(--suave);padding:2rem 1rem;border-top:1px solid #2a2f5c}
 code{background:#12152f;padding:.1rem .35rem;border-radius:6px}
+
+/* temas novos, enquetes e tela de perfil */
+.categoria{display:inline-block;background:#123a4d;color:#7dd3fc;border:1px solid #1e5a75;border-radius:999px;padding:.1rem .6rem;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.enquete{margin-top:1rem;border-top:1px solid #2a2f5c;padding-top:.9rem;display:grid;gap:.5rem}
+.enquete h4{margin:0;font-size:.98rem}
+.enquete-opcao{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;background:#12152f;color:var(--texto);border:1px solid #3a4070;border-radius:10px;padding:.6rem .75rem;font-size:.95rem;cursor:pointer}
+.enquete-opcao:hover{border-color:var(--destaque2)}
+.enquete-opcao:disabled{opacity:.6;cursor:wait}
+.enquete-opcao.minha{border-color:var(--destaque);background:#2a230f;font-weight:700}
+.enquete-texto{flex:0 1 auto}
+.enquete-barra{flex:1;height:.55rem;background:#232850;border-radius:999px;overflow:hidden}
+.enquete-barra>span{display:block;height:100%;background:var(--destaque2);border-radius:999px}
+.enquete-opcao.minha .enquete-barra>span{background:var(--destaque)}
+.enquete-pct{font-weight:700;min-width:2.6em;text-align:right}
+.enquete-rodape{margin:0}
+.botao-secundario{display:inline-block;background:transparent;color:var(--texto);border:1px solid #3a4070;border-radius:999px;padding:.7rem 1.4rem;font-weight:700;font-size:1rem;cursor:pointer;margin-top:1rem}
+.botao-secundario:hover{border-color:var(--destaque)}
+.perfil-cabecalho{display:flex;gap:1.1rem;align-items:center;background:var(--cartao);border:1px solid #2a2f5c;border-radius:14px;padding:1.3rem;margin-top:1rem;flex-wrap:wrap}
+.perfil-cabecalho h2{border:0;padding:0;margin:.1rem 0}
+.avatar{width:72px;height:72px;flex:0 0 72px;border-radius:50%;background:var(--destaque);color:#1a1400;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:800}
+.selo{display:inline-block;background:#123524;color:#6ee7a8;border:1px solid #1f7a4d;border-radius:999px;padding:.15rem .7rem;font-size:.82rem;font-weight:700;margin-top:.35rem}
+.estatisticas-perfil{margin:1.2rem 0}
+.estatisticas-perfil h3{font-size:1.6rem;color:var(--destaque);margin:.1rem 0}
+.perfil-acoes{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
+.staff-enquete-opcao{margin:.35rem 0}
