@@ -56,6 +56,47 @@ const DESCONTO_ROTULOS = { 1: 'Desconto', 2: 'Desconto de meia-entrada', 3: 'Des
 // com total R$ 0,00. 'isento' só aparece em registro antigo, e registro
 // antigo sem o campo aparece como "Não informado".
 const PAGAMENTOS = { dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', pix: 'PIX', isento: 'Isento' };
+// Documento nacional opcional do cadastro: pré-preenche a compra e sai
+// no PDF do próprio cliente. Número completo fica só em memória nesta
+// página (nunca em localStorage nem em listagens, onde vai mascarado).
+const ROTULOS_DOCUMENTO = { cpf: 'CPF', rg: 'RG', cnh: 'CNH', passaporte: 'Passaporte' };
+let meuDocumento = null; // { tipo, numero, mascarado } do dono logado
+const normalizarDoc = (tipo, numero) => (tipo === 'cpf' || tipo === 'cnh')
+  ? String(numero || '').replace(/\D/g, '')
+  : String(numero || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+function documentoValido(tipo, numeroBruto) {
+  if (!tipo && !String(numeroBruto || '').trim()) return true; // opcional
+  if (!ROTULOS_DOCUMENTO[tipo]) return false;
+  const n = normalizarDoc(tipo, numeroBruto);
+  if (tipo === 'cpf') {
+    if (!/^\d{11}$/.test(n) || /^(\d)\1{10}$/.test(n)) return false;
+    const dig = (base, peso) => { let soma = 0;
+      for (let i = 0; i < base.length; i++) soma += Number(base[i]) * (peso - i);
+      const r = (soma * 10) % 11; return r === 10 ? 0 : r; };
+    return dig(n.slice(0, 9), 10) === Number(n[9]) && dig(n.slice(0, 10), 11) === Number(n[10]);
+  }
+  if (tipo === 'cnh') {
+    if (!/^\d{11}$/.test(n) || /^(\d)\1{10}$/.test(n)) return false;
+    let s1 = 0; let s2 = 0;
+    for (let i = 0; i < 9; i++) { s1 += Number(n[i]) * (9 - i); s2 += Number(n[i]) * (i + 1); }
+    let dv1 = s1 % 11; let desc = 0;
+    if (dv1 >= 10) { dv1 = 0; desc = 2; }
+    let dv2 = (s2 % 11) - desc; if (dv2 < 0) dv2 += 11; if (dv2 >= 10) dv2 = 0;
+    return dv1 === Number(n[9]) && dv2 === Number(n[10]);
+  }
+  return tipo === 'rg' ? /^[A-Z0-9]{5,14}$/.test(n) : /^[A-Z0-9]{6,12}$/.test(n);
+}
+const formatarDocumento = (tipo, numero) => {
+  const n = normalizarDoc(tipo, numero);
+  return tipo === 'cpf' && n.length === 11
+    ? `${n.slice(0, 3)}.${n.slice(3, 6)}.${n.slice(6, 9)}-${n.slice(9)}` : n;
+};
+const mascararDocumento = (tipo, numero) => {
+  const n = normalizarDoc(tipo, numero);
+  if (!n) return '';
+  return tipo === 'cpf' && n.length === 11
+    ? `•••.•••.•••-${n.slice(-2)}` : `${'•'.repeat(Math.max(3, n.length - 2))}${n.slice(-2)}`;
+};
 const rotuloPagamento = (r) =>
   PAGAMENTOS[r.formaPagamento] || (Number(r.ingresso) === 3 ? 'Isento' : 'Não informado');
 const formatarReais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -96,9 +137,49 @@ function salvarSessao(dados) {
   localStorage.removeItem('museu-futuro-perfil');
   localStorage.setItem(CHAVES.nome, cliente.nome || '');
   localStorage.setItem(CHAVES.email, cliente.email || '');
+  meuDocumento = cliente.documentoTipo
+    ? { tipo: cliente.documentoTipo, numero: cliente.documentoNumero || '',
+        mascarado: cliente.documentoMascarado || mascararDocumento(cliente.documentoTipo, cliente.documentoNumero) }
+    : null;
+  preencherDocumento();
 }
 function limparSessao() {
   Object.values(CHAVES).forEach((k) => localStorage.removeItem(k));
+  meuDocumento = null;
+}
+
+// Pré-preenche compra e perfil com o documento do cadastro (sem redigitar).
+function preencherDocumento() {
+  const tipo = meuDocumento ? meuDocumento.tipo : '';
+  const numero = meuDocumento ? formatarDocumento(meuDocumento.tipo, meuDocumento.numero) : '';
+  for (const prefixo of ['compra', 'perfil']) {
+    const sel = $(`#${prefixo}-doc-tipo`);
+    const campo = $(`#${prefixo}-doc-numero`);
+    if (sel) sel.value = tipo;
+    if (campo) campo.value = numero;
+  }
+  const atual = $('#documento-atual');
+  if (atual) atual.textContent = meuDocumento
+    ? `Documento cadastrado: ${ROTULOS_DOCUMENTO[meuDocumento.tipo]} ${meuDocumento.mascarado}. Para trocar, informe o novo abaixo.`
+    : 'Nenhum documento cadastrado ainda. Complete aqui ou na compra, sem travar nada.';
+  const nota = $('#nota-documento-compra');
+  if (nota) nota.textContent = meuDocumento
+    ? 'Pré-preenchido do seu cadastro. Confira antes de finalizar; ele sai no seu ingresso em PDF.'
+    : 'Opcional: informe para sair no seu ingresso em PDF e ficar salvo no cadastro.';
+}
+
+// Conta já logada ao abrir a página: busca o documento do dono.
+async function carregarMeuDocumento() {
+  if (!sessao().token) return;
+  try {
+    const dados = await api('/api/meu-perfil', { autenticado: true });
+    const c = dados.cliente || {};
+    meuDocumento = c.documentoTipo
+      ? { tipo: c.documentoTipo, numero: c.documentoNumero || '',
+          mascarado: c.documentoMascarado || mascararDocumento(c.documentoTipo, c.documentoNumero) }
+      : null;
+    preencherDocumento();
+  } catch (_e) { /* sem documento pré-preenchido; fluxo segue */ }
 }
 
 // ---------- API (Render gratuito dorme: acorda antes, sem repetir POST) ----------
@@ -301,6 +382,7 @@ function definirModoConta(modo) {
   mostrarErroConta('');
   mostrarMsgConta('');
   $('#campo-nome').hidden = modo !== 'cadastrar';
+  $('#campo-documento').hidden = modo !== 'cadastrar';
   $('#campo-senha').hidden = modo === 'recuperar';
   $('#conta-senha').autocomplete = modo === 'cadastrar' ? 'new-password' : 'current-password';
   $('#btn-conta').textContent =
@@ -425,6 +507,10 @@ $('#form-conta').addEventListener('submit', async (ev) => {
   if (modoConta === 'cadastrar' && nome.length < 3) return mostrarErroConta('Digite seu nome para continuar.');
   if (modoConta !== 'recuperar' && senha.length < 6)
     return mostrarErroConta('A senha precisa de pelo menos 6 caracteres.');
+  const docTipo = $('#conta-doc-tipo').value;
+  const docNumero = $('#conta-doc-numero').value;
+  if (modoConta === 'cadastrar' && !documentoValido(docTipo, docNumero))
+    return mostrarErroConta('Documento inválido. Confira o tipo escolhido e o número informado.');
 
   const btn = $('#btn-conta');
   const textoOriginal = btn.textContent;
@@ -437,7 +523,10 @@ $('#form-conta').addEventListener('submit', async (ev) => {
       mostrarMsgConta(dados.message || 'Se houver cadastro com esse e-mail, enviamos um link de recuperação.');
     } else {
       const caminho = modoConta === 'cadastrar' ? '/api/clientes' : '/api/login';
-      const corpo = modoConta === 'cadastrar' ? { nome, email, senha } : { email, senha };
+      const corpo = modoConta === 'cadastrar'
+        ? { nome, email, senha,
+            ...(docTipo ? { documentoTipo: docTipo, documentoNumero: normalizarDoc(docTipo, docNumero) } : {}) }
+        : { email, senha };
       const dados = await api(caminho, { metodo: 'POST', corpo, aoEsperar });
       salvarSessao(dados);
       atualizarConta();
@@ -502,7 +591,7 @@ $('#form-redefinir').addEventListener('submit', async (ev) => {
 // só usa o que a confirmação/Minha visita já mostra na tela.
 const TIPO_INGRESSO = { 1: 'Integral', 2: 'Meia-entrada', 3: 'Isenta' };
 
-function dadosIngresso(r, entrada) {
+function dadosIngresso(r, entrada, documento) {
   const temaAtual = temaPorId(r.tema);
   const temaNome = nomeTemaRegistro(r);
   const ingresso = Number(r.ingresso) || 1;
@@ -521,6 +610,11 @@ function dadosIngresso(r, entrada) {
     pagamento: rotuloPagamento(r),
     dataCompra: formatarData(r) || new Date().toLocaleString('pt-BR'),
     codigo,
+    documento: (() => {
+      const tipo = (documento && documento.tipo) || r.documentoTipo || '';
+      const numero = (documento && documento.numero) || r.documentoNumero || '';
+      return tipo && numero ? `${ROTULOS_DOCUMENTO[tipo] || tipo} ${formatarDocumento(tipo, numero)}` : '';
+    })(),
     // Próxima sessão só quando o tema da visita é um dos temas atuais.
     sessao: temaAtual && temaAtual.titulo === temaNome ? proximaSessao(temaAtual) : '',
   };
@@ -566,6 +660,7 @@ function gerarPdfIngresso(d) {
     y -= 30;
   };
   campo('Visitante', d.visitante);
+  if (d.documento) campo('Documento', d.documento);
   campo('Tipo de ingresso', d.tipo);
   campo('Valor integral', d.valor);
   campo(d.descontoRotulo, d.desconto);
@@ -613,8 +708,8 @@ function gerarPdfIngresso(d) {
   return new Blob([bytes], { type: 'application/pdf' });
 }
 
-function baixarIngressoPdf(r, entrada) {
-  const dados = dadosIngresso(r, entrada);
+function baixarIngressoPdf(r, entrada, documento) {
+  const dados = dadosIngresso(r, entrada, documento);
   const url = URL.createObjectURL(gerarPdfIngresso(dados));
   const a = document.createElement('a');
   a.href = url;
@@ -695,6 +790,10 @@ $('#form-compra').addEventListener('submit', async (ev) => {
   if (!tema) return falhar('Escolha o tema da visita.');
   if (!opiniao) return falhar('Responda o que você acha e conhece sobre o tema.');
   if (ingresso !== '3' && !pagamento) return falhar('Escolha a forma de pagamento.');
+  const docTipoCompra = $('#compra-doc-tipo').value;
+  const docNumeroCompra = $('#compra-doc-numero').value;
+  if (!documentoValido(docTipoCompra, docNumeroCompra))
+    return falhar('Documento inválido. Confira o tipo escolhido e o número informado.');
 
   const btn = $('#btn-comprar');
   btn.disabled = true;
@@ -704,7 +803,9 @@ $('#form-compra').addEventListener('submit', async (ev) => {
       metodo: 'POST',
       autenticado: true,
       corpo: { ingresso: Number(ingresso), tema: Number(tema), opiniao: Number(opiniao),
-               formaPagamento: ingresso === '3' ? 'dinheiro' : pagamento },
+               formaPagamento: ingresso === '3' ? 'dinheiro' : pagamento,
+               ...(docTipoCompra ? { documentoTipo: docTipoCompra,
+                 documentoNumero: normalizarDoc(docTipoCompra, docNumeroCompra) } : {}) },
       aoEsperar: () => { btn.textContent = 'Acordando o servidor, aguarde...'; },
     });
     const t = temaPorId(tema);
@@ -718,9 +819,11 @@ $('#form-compra').addEventListener('submit', async (ev) => {
       <p><button type="button" class="botao" id="btn-baixar-ingresso">Baixar ingresso em PDF</button></p>
       <p class="nota">Ingresso fictício, gerado no seu navegador. Sua visita já aparece no seu perfil, em “Minhas visitas”, onde dá para baixar de novo.</p>`;
     $('#btn-baixar-ingresso').addEventListener('click', () =>
-      baixarIngressoPdf(dados.resposta, dados.entrada));
+      baixarIngressoPdf(dados.resposta, dados.entrada, dados.documento));
+    if (dados.documento) meuDocumento = dados.documento;
     conf.scrollIntoView({ behavior: 'smooth', block: 'center' });
     ev.target.reset();
+    preencherDocumento();
     $('#bloco-opiniao').hidden = true;
     temaSelecionadoCompra = null;
     atualizarPagamento();
@@ -736,6 +839,46 @@ $('#form-compra').addEventListener('submit', async (ev) => {
   }
 });
 
+$('#form-documento').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const tipo = $('#perfil-doc-tipo').value;
+  const numero = $('#perfil-doc-numero').value;
+  const erro = $('#erro-documento');
+  const msg = $('#msg-documento');
+  erro.hidden = true; msg.hidden = true;
+  if (!tipo || !documentoValido(tipo, numero)) {
+    erro.textContent = 'Documento inválido. Confira o tipo escolhido e o número informado.';
+    erro.hidden = false;
+    return;
+  }
+  try {
+    const dados = await api('/api/meu-documento', { metodo: 'PATCH', autenticado: true,
+      corpo: { documentoTipo: tipo, documentoNumero: normalizarDoc(tipo, numero) } });
+    const c = dados.cliente || {};
+    meuDocumento = { tipo: c.documentoTipo, numero: c.documentoNumero || '',
+      mascarado: c.documentoMascarado || mascararDocumento(c.documentoTipo, c.documentoNumero) };
+    preencherDocumento();
+    msg.textContent = 'Documento salvo no seu cadastro.';
+    msg.hidden = false;
+  } catch (e) {
+    erro.textContent = e.message;
+    erro.hidden = false;
+  }
+});
+
+// Olhinho mostrar/ocultar senha (login, cadastro e redefinição).
+document.querySelectorAll('.btn-olho').forEach((btn) =>
+  btn.addEventListener('click', () => {
+    const campo = document.getElementById(btn.dataset.alvo);
+    if (!campo) return;
+    const mostrar = campo.type === 'password';
+    campo.type = mostrar ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', String(mostrar));
+    btn.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+    btn.textContent = mostrar ? '🙈' : '👁️';
+    campo.focus();
+  }));
+
 montarTemas();
 atualizarPagamento();
 definirModoConta('entrar');
@@ -744,6 +887,7 @@ atualizarConta();
 if (sessao().token) {
   carregarEnquetes();
   carregarVendidos();
+  carregarMeuDocumento();
 }
 if (tokenReset && emailReset) $('#conta').scrollIntoView();
 else if (location.hash === '#perfil' && sessao().token) mostrarPerfil();

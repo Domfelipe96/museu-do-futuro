@@ -87,3 +87,12 @@ body.deslogado #conta h2{text-align:center;border:0;padding:0}
 /* botão de baixar ingresso fictício em PDF (Minhas visitas) */
 .botao-pdf{background:transparent;color:var(--destaque);border:1px solid var(--destaque);border-radius:999px;padding:.35rem .9rem;font-weight:700;font-size:.88rem;cursor:pointer;white-space:nowrap}
 .botao-pdf:hover{background:var(--destaque);color:#1a1400}
+
+/* documento nacional + olhinho mostrar/ocultar senha */
+select{padding:.75rem;border-radius:10px;border:1px solid #3a4070;background:#12152f;color:var(--texto);font-size:1rem;width:100%}
+#campo-documento{display:grid;gap:.8rem}
+.senha-wrap{display:flex;gap:.5rem;align-items:stretch}
+.senha-wrap input{flex:1}
+.btn-olho{background:#12152f;border:1px solid #3a4070;border-radius:10px;color:var(--texto);cursor:pointer;padding:0 .8rem;font-size:1.05rem;line-height:1}
+.btn-olho:hover{border-color:var(--destaque)}
+.btn-olho[aria-pressed="true"]{border-color:var(--destaque);background:#2a230f}
