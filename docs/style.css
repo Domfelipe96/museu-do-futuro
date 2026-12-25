@@ -83,3 +83,7 @@ body.deslogado main{max-width:640px}
 body.deslogado .hero{padding:2.2rem 1rem .5rem}
 body.deslogado #conta{margin-top:1rem}
 body.deslogado #conta h2{text-align:center;border:0;padding:0}
+
+/* botão de baixar ingresso fictício em PDF (Minhas visitas) */
+.botao-pdf{background:transparent;color:var(--destaque);border:1px solid var(--destaque);border-radius:999px;padding:.35rem .9rem;font-weight:700;font-size:.88rem;cursor:pointer;white-space:nowrap}
+.botao-pdf:hover{background:var(--destaque);color:#1a1400}

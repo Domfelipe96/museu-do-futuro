@@ -497,23 +497,154 @@ $('#form-redefinir').addEventListener('submit', async (ev) => {
   }
 });
 
+// ---------- ingresso fictício em PDF (gerado no navegador) ----------
+// PDF montado aqui mesmo, sem biblioteca e sem enviar dados a terceiros:
+// só usa o que a confirmação/Minha visita já mostra na tela.
+const TIPO_INGRESSO = { 1: 'Integral', 2: 'Meia-entrada', 3: 'Isenta' };
+
+function dadosIngresso(r, entrada) {
+  const temaAtual = temaPorId(r.tema);
+  const temaNome = nomeTemaRegistro(r);
+  const ingresso = Number(r.ingresso) || 1;
+  const codigo = entrada
+    ? `Entrada nº ${entrada}`
+    : r._id ? `Código ${String(r._id).slice(-8).toUpperCase()}` : 'Código não informado';
+  return {
+    museu: 'Museu do Futuro',
+    tema: temaNome,
+    visitante: r.nome || sessao().nome || 'Visitante',
+    tipo: TIPO_INGRESSO[ingresso] || String(r.ingresso),
+    valor: formatarReais(PRECOS[1]),
+    descontoRotulo: DESCONTO_ROTULOS[ingresso] || 'Desconto',
+    desconto: DESCONTOS[ingresso] ? `-${formatarReais(DESCONTOS[ingresso])}` : formatarReais(0),
+    total: formatarReais(PRECOS[ingresso] || 0),
+    pagamento: rotuloPagamento(r),
+    dataCompra: formatarData(r) || new Date().toLocaleString('pt-BR'),
+    codigo,
+    // Próxima sessão só quando o tema da visita é um dos temas atuais.
+    sessao: temaAtual && temaAtual.titulo === temaNome ? proximaSessao(temaAtual) : '',
+  };
+}
+
+// PDF mínimo (1 página, fontes padrão Helvetica/WinAnsi): acentos do
+// português cabem em Latin-1; símbolos fora dela viram equivalentes.
+function gerarPdfIngresso(d) {
+  const limpar = (v) => String(v ?? '')
+    .replace(/[—–]/g, '-').replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+    .replace(/•/g, '-').replace(/[^\x20-\xFF]/g, '');
+  const esc = (v) => limpar(v).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const quebrar = (texto, limite) => {
+    const linhas = [];
+    let atual = '';
+    for (const palavra of limpar(texto).split(/\s+/)) {
+      if (atual && (atual + ' ' + palavra).length > limite) { linhas.push(atual); atual = palavra; }
+      else atual = atual ? `${atual} ${palavra}` : palavra;
+    }
+    if (atual) linhas.push(atual);
+    return linhas;
+  };
+  const ops = [];
+  const ret = (x, y, w, h, cor) => ops.push(`${cor} ${x} ${y} ${w} ${h} re f`);
+  const texto = (x, y, fonte, tamanho, cor, valor) =>
+    ops.push(`BT /${fonte} ${tamanho} Tf ${cor} ${x} ${y} Td (${esc(valor)}) Tj ET`);
+  // Fundo, cabeçalho e selo de fictício.
+  ret(0, 0, 595, 842, '0.94 0.95 1 rg');
+  ret(40, 90, 515, 692, '1 1 1 rg');
+  ret(40, 662, 515, 120, '0.06 0.07 0.15 rg');
+  ret(40, 654, 515, 8, '1 0.72 0.03 rg');
+  texto(70, 736, 'F2', 28, '1 1 1 rg', d.museu);
+  texto(70, 712, 'F1', 13, '0.85 0.87 1 rg', 'Ingresso de visita - exposição futurista');
+  ret(70, 676, 300, 24, '1 0.72 0.03 rg');
+  texto(82, 683, 'F2', 12, '0.1 0.08 0 rg', 'INGRESSO FICTÍCIO - DEMONSTRAÇÃO');
+  let y = 618;
+  texto(70, y, 'F1', 11, '0.45 0.47 0.65 rg', 'EVENTO / TEMA SELECIONADO'); y -= 26;
+  for (const linha of quebrar(d.tema, 42)) { texto(70, y, 'F2', 19, '0.06 0.07 0.15 rg', linha); y -= 24; }
+  y -= 12;
+  const campo = (rotulo, valor) => {
+    texto(70, y, 'F1', 11, '0.45 0.47 0.65 rg', rotulo.toUpperCase());
+    texto(250, y, 'F2', 13, '0.06 0.07 0.15 rg', valor);
+    y -= 30;
+  };
+  campo('Visitante', d.visitante);
+  campo('Tipo de ingresso', d.tipo);
+  campo('Valor integral', d.valor);
+  campo(d.descontoRotulo, d.desconto);
+  campo('Total', d.total);
+  campo('Forma de pagamento', d.pagamento);
+  campo('Data/hora da compra', d.dataCompra);
+  campo('Identificador', d.codigo);
+  if (d.sessao) campo('Próxima sessão (fictícia)', d.sessao);
+  // Código de barras decorativo derivado do identificador.
+  y -= 6;
+  let x = 70;
+  const semente = limpar(d.codigo + d.tema + d.visitante);
+  for (let i = 0; i < 64 && x < 520; i++) {
+    const largura = 2 + (semente.charCodeAt(i % semente.length) % 4);
+    if (i % 2 === 0) ret(x, y - 44, largura, 44, '0.06 0.07 0.15 rg');
+    x += largura + 2;
+  }
+  y -= 70;
+  for (const linha of quebrar('Ingresso fictício gerado para demonstração do projeto Museu do Futuro. Não é documento fiscal, não comprova pagamento e não garante entrada em evento real.', 78)) {
+    texto(70, y, 'F1', 10.5, '0.4 0.42 0.58 rg', linha); y -= 15;
+  }
+  texto(70, 112, 'F1', 10, '0.45 0.47 0.65 rg', 'Museu do Futuro - projeto de Felipe Domiciano de Menezes');
+  const conteudo = ops.join('\n');
+  const objetos = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] ' +
+      '/Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
+    `<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [];
+  objetos.forEach((corpo, i) => {
+    offsets.push(pdf.length);
+    pdf += `${i + 1} 0 obj\n${corpo}\nendobj\n`;
+  });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objetos.length + 1}\n0000000000 65535 f \n` +
+    offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('') +
+    `trailer\n<< /Size ${objetos.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const bytes = new Uint8Array(pdf.length);
+  for (let i = 0; i < pdf.length; i++) bytes[i] = pdf.charCodeAt(i) & 0xff;
+  return new Blob([bytes], { type: 'application/pdf' });
+}
+
+function baixarIngressoPdf(r, entrada) {
+  const dados = dadosIngresso(r, entrada);
+  const url = URL.createObjectURL(gerarPdfIngresso(dados));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `ingresso-museu-do-futuro-${dados.codigo.replace(/[^0-9A-Za-z]+/g, '-').toLowerCase()}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
 // ---------- minhas visitas ----------
 async function carregarMinhas() {
   const corpo = $('#lista-minhas');
-  corpo.innerHTML = '<tr><td colspan="4">Carregando suas visitas...</td></tr>';
+  corpo.innerHTML = '<tr><td colspan="5">Carregando suas visitas...</td></tr>';
   try {
     minhasVisitas = await api('/api/minhas-respostas', { autenticado: true });
     corpo.innerHTML = minhasVisitas.length
-      ? minhasVisitas.map((r) =>
+      ? minhasVisitas.map((r, i) =>
           `<tr><td>${escapar(INGRESSOS[r.ingresso] || r.ingresso)}</td>` +
           `<td>${iconeTemaRegistro(r)}${escapar(nomeTemaRegistro(r))}</td>` +
           `<td>${escapar(rotuloPagamento(r))}</td>` +
-          `<td>${escapar(formatarData(r))}</td></tr>`).join('')
-      : '<tr><td colspan="4">Nenhuma visita ainda. Faça sua primeira compra na bilheteria.</td></tr>';
+          `<td>${escapar(formatarData(r))}</td>` +
+          `<td><button type="button" class="botao-pdf" data-visita="${i}">Baixar PDF</button></td></tr>`).join('')
+      : '<tr><td colspan="5">Nenhuma visita ainda. Faça sua primeira compra na bilheteria.</td></tr>';
+    corpo.querySelectorAll('.botao-pdf').forEach((btn) =>
+      btn.addEventListener('click', () => baixarIngressoPdf(minhasVisitas[Number(btn.dataset.visita)])));
     atualizarEstatisticasPerfil();
   } catch (e) {
     if (e.status === 401) { limparSessao(); perfilAberto = false; atualizarConta(); return; }
-    corpo.innerHTML = '<tr><td colspan="4">Não foi possível carregar agora. Recarregue a página.</td></tr>';
+    corpo.innerHTML = '<tr><td colspan="5">Não foi possível carregar agora. Recarregue a página.</td></tr>';
   }
 }
 
@@ -584,7 +715,10 @@ $('#form-compra').addEventListener('submit', async (ev) => {
       <p>Valor integral: <strong>${formatarReais(PRECOS[1])}</strong> · ${escapar(DESCONTO_ROTULOS[ingresso])}: <strong>${DESCONTOS[ingresso] ? `−${formatarReais(DESCONTOS[ingresso])}` : formatarReais(0)}</strong> · Total: <strong>${formatarReais(PRECOS[ingresso] || 0)}</strong>.</p>
       <p>Forma de pagamento: <strong>${escapar(PAGAMENTOS[dados.resposta.formaPagamento] || rotuloPagamento(dados.resposta))}</strong>.</p>
       <p>Entrada nº ${escapar(dados.entrada)} registrada no banco. Boa visita ao Museu do Futuro!</p>
-      <p class="nota">Sua visita já aparece no seu perfil, em “Minhas visitas”.</p>`;
+      <p><button type="button" class="botao" id="btn-baixar-ingresso">Baixar ingresso em PDF</button></p>
+      <p class="nota">Ingresso fictício, gerado no seu navegador. Sua visita já aparece no seu perfil, em “Minhas visitas”, onde dá para baixar de novo.</p>`;
+    $('#btn-baixar-ingresso').addEventListener('click', () =>
+      baixarIngressoPdf(dados.resposta, dados.entrada));
     conf.scrollIntoView({ behavior: 'smooth', block: 'center' });
     ev.target.reset();
     $('#bloco-opiniao').hidden = true;
