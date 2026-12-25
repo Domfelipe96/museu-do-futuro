@@ -252,13 +252,23 @@ function proximaSessao(tema, agora = new Date()) {
 // ---------- temas, compra e enquetes ----------
 let enquetes = []; // resultado vindo da API, com meuVoto quando logado
 let minhasVisitas = null;
-// Enquete só é liberada para o tema selecionado no formulário de compra
-// (pedido do Felipe): sem seleção, todas ficam bloqueadas.
+// Fluxo guiado (pedido do Felipe): selecionar o tema na compra → aparece
+// somente o card/enquete desse tema em "Temas em exposição" → votar →
+// "Continuar a compra" volta ao formulário. Sem seleção, só a orientação.
 let temaSelecionadoCompra = null;
+
+function atualizarTemasExibidos() {
+  const orientacao = $('#temas-orientacao');
+  if (orientacao) orientacao.hidden = Boolean(temaSelecionadoCompra);
+  TEMAS.forEach((t) => {
+    const cartao = $(`#cartao-tema-${t.id}`);
+    if (cartao) cartao.hidden = temaSelecionadoCompra !== t.id;
+  });
+}
 
 function montarTemas() {
   $('#grade-temas').innerHTML = TEMAS.map((t) =>
-    `<article class="cartao"><div class="icone">${t.icone}</div>` +
+    `<article class="cartao" id="cartao-tema-${t.id}" hidden><div class="icone">${t.icone}</div>` +
     `<span class="categoria">${escapar(t.categoria)}</span>` +
     `<h3>${escapar(t.titulo)}</h3><p>${escapar(t.descricao)}</p>` +
     `<p class="imersao">✨ ${escapar(t.imersao)}</p>` +
@@ -271,6 +281,7 @@ function montarTemas() {
     r.addEventListener('change', () => {
       temaSelecionadoCompra = Number(r.value);
       montarOpinioes(temaPorId(r.value));
+      atualizarTemasExibidos();
       desenharEnquetes();
     }));
 }
@@ -305,11 +316,22 @@ function desenharEnquete(enquete) {
       : jaVotou
         ? `${enquete.totalVotos} voto(s) · toque em outra opção para trocar seu voto`
         : `${enquete.totalVotos} voto(s) · toque numa opção para votar`;
+  // Sequência do fluxo: já votou (agora ou antes) → botão para seguir à compra.
+  const continuar = jaVotou && liberada
+    ? '<button type="button" class="botao continuar-compra">Continuar a compra →</button>'
+    : '';
   caixa.innerHTML =
     `<h4>🗳️ Sua voz no evento</h4><p class="nota">${escapar(enquete.pergunta)}</p>${opcoes}` +
-    `<p class="nota enquete-rodape">${rodape}</p><p class="erro" hidden></p>`;
+    `<p class="nota enquete-rodape">${rodape}</p>${continuar}<p class="erro" hidden></p>`;
   caixa.querySelectorAll('.enquete-opcao').forEach((btn) =>
     btn.addEventListener('click', () => votar(enquete.tema, Number(btn.dataset.opcao), caixa)));
+  const btnContinuar = caixa.querySelector('.continuar-compra');
+  if (btnContinuar) btnContinuar.addEventListener('click', () => {
+    $('#bloco-pagamento').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const pagamento = document.querySelector('input[name=pagamento]:checked:not(:disabled)') ||
+      document.querySelector('input[name=pagamento]:not(:disabled)');
+    if (pagamento) pagamento.focus({ preventScroll: true });
+  });
 }
 
 function desenharEnquetes() {
@@ -832,6 +854,7 @@ $('#form-compra').addEventListener('submit', async (ev) => {
     $('#bloco-opiniao').hidden = true;
     temaSelecionadoCompra = null;
     atualizarPagamento();
+    atualizarTemasExibidos();
     desenharEnquetes();
     carregarMinhas();
     carregarVendidos();

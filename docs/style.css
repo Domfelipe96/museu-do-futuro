@@ -56,6 +56,7 @@ code{background:#12152f;padding:.1rem .35rem;border-radius:6px}
 .enquete-opcao.minha .enquete-barra>span{background:var(--destaque)}
 .enquete-pct{font-weight:700;min-width:2.6em;text-align:right}
 .enquete-rodape{margin:0}
+.continuar-compra{justify-self:start;margin-top:.4rem}
 .botao-secundario{display:inline-block;background:transparent;color:var(--texto);border:1px solid #3a4070;border-radius:999px;padding:.7rem 1.4rem;font-weight:700;font-size:1rem;cursor:pointer;margin-top:1rem}
 .botao-secundario:hover{border-color:var(--destaque)}
 .perfil-cabecalho{display:flex;gap:1.1rem;align-items:center;background:var(--cartao);border:1px solid #2a2f5c;border-radius:14px;padding:1.3rem;margin-top:1rem;flex-wrap:wrap}
