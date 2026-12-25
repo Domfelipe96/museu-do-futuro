@@ -1,0 +1,14 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sintaxe do JavaScript
+        run: node --check docs/app.js
+      - name: Arquivos do site presentes
+        run: test -f docs/index.html && test -f docs/style.css && test -f docs/app.js

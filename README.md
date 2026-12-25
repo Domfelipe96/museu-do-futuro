@@ -6,7 +6,7 @@ Modelo de Projeto Integrador Multidisciplinar (PIM) do 2º semestre de ADS: sist
 
 O sistema original, feito em C para rodar no terminal do Windows em 2023, ganhou uma versão web no mesmo padrão dos projetos atuais do autor:
 
-- **Site:** https://domfelipe96.github.io/PIM-2-SEMESTRE/
+- **Site:** https://domfelipe96.github.io/museu-do-futuro/
 - Página do museu com os 4 temas em exposição
 - Compra de ingresso (integral, meia-entrada ou isenta) com o mesmo fluxo do original
 - Questionário de opinião por tema, com as perguntas originais
