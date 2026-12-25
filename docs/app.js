@@ -642,15 +642,6 @@ document.querySelectorAll('input[name=ingresso]').forEach((r) =>
   r.addEventListener('change', atualizarPagamento));
 document.querySelectorAll('input[name=pagamento]').forEach((r) =>
   r.addEventListener('change', atualizarPagamento));
-$('#btn-copiar-pix').addEventListener('click', async () => {
-  const chave = $('#chave-pix').textContent.trim();
-  try {
-    await navigator.clipboard.writeText(chave);
-    $('#pix-copiado').textContent = 'Chave copiada ✔';
-  } catch {
-    $('#pix-copiado').textContent = chave;
-  }
-});
 
 $('#form-compra').addEventListener('submit', async (ev) => {
   ev.preventDefault();
