@@ -5,27 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Museu do Futuro — Bilheteria</title>
 <meta name="description" content="Museu de esportes e artes: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo. Compre seu ingresso, vote nas enquetes e conte o que você conhece sobre cada tema.">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
-<body>
+<body class="deslogado">
 <header class="topo">
   <a class="logo" href="#inicio">🏛️ Museu do Futuro</a>
   <nav>
-    <a href="#temas">Temas e enquetes</a>
-    <a href="#comprar">Comprar ingresso</a>
+    <a href="#temas" id="link-temas" hidden>Temas e enquetes</a>
+    <a href="#comprar" id="link-comprar" hidden>Comprar ingresso</a>
     <a href="#conta" id="link-conta">Entrar</a>
   </nav>
 </header>
 
 <main id="inicio">
-  <section class="hero">
+  <!-- Tela inicial deslogada: minimalista, só login/cadastro abaixo. -->
+  <section class="hero" id="hero-entrada">
+    <h1>🏛️ Museu do Futuro</h1>
+    <p>No momento, o museu está com uma exposição futurista sobre quatro temas: ⚽ Copa do Mundo Feminina 2027 no Brasil, 🏅 Olimpíadas Los Angeles 2028, 🎨 Arte Urbana e Grafite e 🎬 Cinema Brasileiro Contemporâneo.</p>
+    <p>Entre na sua conta ou cadastre-se para visitar a exposição, votar nas enquetes e comprar seu ingresso.</p>
+  </section>
+
+  <section class="hero" id="hero-museu" hidden>
     <h1>Um museu, quatro mundos.</h1>
     <p>Esportes e artes no mesmo lugar: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, arte urbana e cinema brasileiro. Escolha seu ingresso, vote nas enquetes de cada tema e conte pra gente o que você conhece sobre ele.</p>
     <a class="botao" href="#comprar">Comprar ingresso</a>
     <p class="nota">Versão web remodernizada do projeto integrador do 2º semestre de ADS (2023), originalmente um sistema em C no terminal.</p>
   </section>
 
-  <section id="temas">
+  <section id="temas" hidden>
     <h2>Temas em exposição</h2>
     <div class="grade" id="grade-temas"></div>
   </section>
@@ -62,9 +69,8 @@
     </form>
   </section>
 
-  <section id="comprar">
+  <section id="comprar" hidden>
     <h2>Comprar ingresso</h2>
-    <p class="nota" id="aviso-login-compra">Para comprar, <a href="#conta">entre na sua conta</a> ou cadastre-se — sua visita fica salva em “Minhas visitas”.</p>
     <form id="form-compra" novalidate>
       <fieldset>
         <legend>Tipo de ingresso</legend>
@@ -140,6 +146,6 @@
   <p>Museu do Futuro — projeto de Felipe Domiciano de Menezes. Original em C (2023) preservado neste repositório.</p>
 </footer>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

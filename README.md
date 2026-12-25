@@ -11,7 +11,7 @@ O sistema original, feito em C para rodar no terminal do Windows em 2023, ganhou
 - Enquete específica em cada tema, liberada ao selecionar o tema no ingresso, com voto salvo no banco (um por pessoa, com troca) e resultado em quantidade de votos, sem porcentagem
 - Conta própria com tela de perfil (estatísticas e histórico de visitas), compra de ingresso (integral, meia-entrada ou isenta) com forma de pagamento registrada (dinheiro, débito, crédito ou PIX; isenta sem pagamento) salva no banco e questionário de opinião por tema
 - Cada tema mostra a quantidade real de ingressos vendidos e o horário fictício da próxima sessão (sábado à noite, pico de cinema)
-- Site público somente do cliente (conta, compra, enquetes e perfil): o acesso de gestor/dashboard não existe neste site — ele fica apenas no espaço privado do projeto
+- Site público somente do cliente: deslogado, a tela inicial é minimalista (texto curto da exposição futurista atual + login, cadastro e recuperar senha), sem temas/enquetes/compra visíveis; após entrar, o fluxo do cliente continua (temas, enquetes, compra e perfil). O acesso de gestor/dashboard não existe neste site — ele fica apenas no espaço privado do projeto
 - Código em `docs/` (HTML, CSS e JavaScript), publicado via GitHub Pages a partir da `main`
 
 ## Original (2023)

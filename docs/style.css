@@ -77,3 +77,9 @@ code{background:#12152f;padding:.1rem .35rem;border-radius:6px}
 .qr-container{margin-top:20px;padding:15px;border:2px dashed #00aeff;text-align:center;background-color:#f0f8ff;color:#333}
 .qr-container img{max-width:100%;height:auto}
 .cnpj{margin-top:10px;font-size:16px;color:#333}
+
+/* tela inicial deslogada minimalista: só entrada + login/cadastro */
+body.deslogado main{max-width:640px}
+body.deslogado .hero{padding:2.2rem 1rem .5rem}
+body.deslogado #conta{margin-top:1rem}
+body.deslogado #conta h2{text-align:center;border:0;padding:0}

@@ -275,7 +275,7 @@ async function votar(tema, opcao, caixa) {
     enquetes = enquetes.map((e) => (e.tema === tema ? dados.enquete : e));
     desenharEnquetes();
   } catch (e) {
-    if (e.status === 401) { limparSessao(); atualizarConta(); carregarEnquetes(); }
+    if (e.status === 401) { limparSessao(); perfilAberto = false; atualizarConta(); }
     botoes.forEach((b) => { b.disabled = false; });
     erro.textContent = e.message;
     erro.hidden = false;
@@ -331,13 +331,29 @@ function atualizarEstatisticasPerfil() {
     total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+// Visibilidade por estado: deslogado vê só a tela de entrada minimalista
+// (texto da exposição + login/cadastro/recuperar senha), sem temas,
+// enquetes ou compra. Logado, o fluxo atual do cliente continua.
+function aplicarVisibilidade() {
+  const logado = Boolean(sessao().token);
+  document.body.classList.toggle('deslogado', !logado);
+  $('#link-temas').hidden = !logado;
+  $('#link-comprar').hidden = !logado;
+  const visiveis = !logado
+    ? ['hero-entrada', 'conta']
+    : perfilAberto
+      ? ['perfil']
+      : ['hero-museu', 'temas', 'comprar'];
+  document.querySelectorAll('main > section').forEach((secao) => {
+    secao.hidden = !visiveis.includes(secao.id);
+  });
+}
+
 function mostrarPerfil() {
   const s = sessao();
   if (!s.token) return;
   perfilAberto = true;
-  document.querySelectorAll('main > section').forEach((secao) => {
-    secao.hidden = secao.id !== 'perfil';
-  });
+  aplicarVisibilidade();
   $('#perfil-avatar').textContent = iniciais(s.nome);
   $('#perfil-nome').textContent = s.nome || 'Meu perfil';
   $('#perfil-email').textContent = s.email;
@@ -348,22 +364,18 @@ function mostrarPerfil() {
 
 function fecharPerfil(destino) {
   perfilAberto = false;
-  const s = sessao();
-  document.querySelectorAll('main > section').forEach((secao) => {
-    if (secao.id === 'perfil') secao.hidden = true;
-    else if (secao.id === 'conta') secao.hidden = Boolean(s.token);
-    else secao.hidden = false;
-  });
-  if (destino) $(destino).scrollIntoView({ behavior: 'smooth' });
+  aplicarVisibilidade();
+  const alvo = destino && !$(destino).hidden ? $(destino) : null;
+  if (alvo) alvo.scrollIntoView({ behavior: 'smooth' });
+  else if (destino) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function atualizarConta() {
   const s = sessao();
   const logado = Boolean(s.token);
   $('#link-conta').textContent = logado ? (s.nome.split(' ')[0] || 'Meu perfil') : 'Entrar';
-  const aviso = $('#aviso-login-compra');
-  if (aviso) aviso.hidden = logado;
   if (!perfilAberto) fecharPerfil();
+  else aplicarVisibilidade();
   if (logado) {
     carregarMinhas();
   } else {
@@ -398,8 +410,7 @@ function sairDaConta() {
   definirModoConta('entrar');
   perfilAberto = false;
   atualizarConta();
-  carregarEnquetes();
-  $('#conta').scrollIntoView({ behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 $('#btn-sair').addEventListener('click', sairDaConta);
 
@@ -431,6 +442,7 @@ $('#form-conta').addEventListener('submit', async (ev) => {
       salvarSessao(dados);
       atualizarConta();
       carregarEnquetes();
+      carregarVendidos();
       mostrarPerfil();
     }
   } catch (e) {
@@ -594,7 +606,10 @@ montarTemas();
 atualizarPagamento();
 definirModoConta('entrar');
 atualizarConta();
-carregarEnquetes();
-carregarVendidos();
+// Deslogado: nada de temas/enquetes/compra, nem chamadas para carregá-los.
+if (sessao().token) {
+  carregarEnquetes();
+  carregarVendidos();
+}
 if (tokenReset && emailReset) $('#conta').scrollIntoView();
 else if (location.hash === '#perfil' && sessao().token) mostrarPerfil();
