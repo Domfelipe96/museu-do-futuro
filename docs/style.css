@@ -66,3 +66,14 @@ code{background:#12152f;padding:.1rem .35rem;border-radius:6px}
 .estatisticas-perfil h3{font-size:1.6rem;color:var(--destaque);margin:.1rem 0}
 .perfil-acoes{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center}
 .staff-enquete-opcao{margin:.35rem 0}
+
+/* dashboard do gestor e trava das enquetes */
+.grafico{background:var(--cartao);border:1px solid #2a2f5c;border-radius:14px;padding:1.1rem;display:grid;gap:.7rem}
+.grafico-linha{display:flex;align-items:center;gap:.7rem}
+.grafico-rotulo{flex:0 1 220px;font-size:.95rem}
+.grafico-barra{flex:1;height:.8rem;background:#232850;border-radius:999px;overflow:hidden;min-width:60px}
+.grafico-barra>span{display:block;height:100%;background:var(--destaque2);border-radius:999px}
+.grafico-valor{font-weight:700;white-space:nowrap;font-size:.92rem}
+.enquete-opcao:disabled{cursor:not-allowed;opacity:.55}
+.opcao input:disabled{accent-color:#555}
+@media (max-width:560px){.grafico-linha{flex-wrap:wrap}.grafico-rotulo{flex:1 1 100%}.grafico-valor{margin-left:auto}}

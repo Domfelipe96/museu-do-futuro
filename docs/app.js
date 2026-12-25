@@ -47,7 +47,16 @@ const TEMAS_ANTIGOS = {
 };
 
 const INGRESSOS = { 1: 'Integral — R$ 49,90', 2: 'Meia-entrada — R$ 24,90', 3: 'Isenta — R$ 0,00' };
+const INGRESSOS_CURTO = { 1: 'Integral', 2: 'Meia-entrada', 3: 'Isenta' };
 const PRECOS = { 1: 49.9, 2: 24.9, 3: 0 };
+// Formas de pagamento no padrão Leaf Tech; 'isento' é o ingresso gratuito
+// e registro antigo sem o campo aparece como "Não informado".
+const PAGAMENTOS = { dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', pix: 'PIX', isento: 'Isento' };
+const rotuloPagamento = (r) =>
+  PAGAMENTOS[r.formaPagamento] || (Number(r.ingresso) === 3 ? 'Isento' : 'Não informado');
+const chavePagamento = (r) =>
+  PAGAMENTOS[r.formaPagamento] ? r.formaPagamento : (Number(r.ingresso) === 3 ? 'isento' : 'nao-informado');
+const formatarReais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const API = 'https://museu-do-futuro-backend.onrender.com';
 const CHAVES = {
@@ -72,14 +81,6 @@ const iconeTemaRegistro = (r) => {
   const atual = temaPorId(r.tema);
   return r.temaNome && atual && atual.titulo === r.temaNome ? `${atual.icone} ` : '';
 };
-const opiniaoRegistro = (r) => {
-  const atual = temaPorId(r.tema);
-  const fonte = r.temaNome && atual && atual.titulo === r.temaNome
-    ? atual.opinioes
-    : (TEMAS_ANTIGOS[r.tema] ? TEMAS_ANTIGOS[r.tema].opinioes : []);
-  return fonte[r.opiniao - 1] || r.opiniao;
-};
-
 // ---------- sessão ----------
 const sessao = () => ({
   token: localStorage.getItem(CHAVES.token) || '',
@@ -148,6 +149,9 @@ async function api(caminho, { metodo = 'GET', corpo, autenticado = false, aoEspe
 // ---------- temas, compra e enquetes ----------
 let enquetes = []; // resultado vindo da API, com meuVoto quando logado
 let minhasVisitas = null;
+// Enquete só é liberada para o tema selecionado no formulário de compra
+// (pedido do Felipe): sem seleção, todas ficam bloqueadas.
+let temaSelecionadoCompra = null;
 
 function montarTemas() {
   $('#grade-temas').innerHTML = TEMAS.map((t) =>
@@ -158,7 +162,11 @@ function montarTemas() {
   $('#opcoes-tema').innerHTML = TEMAS.map((t) =>
     `<label class="opcao"><input type="radio" name="tema" value="${t.id}"> ${t.icone} ${escapar(t.titulo)}</label>`).join('');
   document.querySelectorAll('input[name=tema]').forEach((r) =>
-    r.addEventListener('change', () => montarOpinioes(temaPorId(r.value))));
+    r.addEventListener('change', () => {
+      temaSelecionadoCompra = Number(r.value);
+      montarOpinioes(temaPorId(r.value));
+      desenharEnquetes();
+    }));
 }
 
 function montarOpinioes(tema) {
@@ -173,6 +181,7 @@ function desenharEnquete(enquete) {
   if (!caixa) return;
   const logado = Boolean(sessao().token);
   const jaVotou = Boolean(enquete.meuVoto);
+  const liberada = temaSelecionadoCompra === enquete.tema;
   const opcoes = enquete.opcoes.map((o) => {
     const minha = enquete.meuVoto === o.opcao;
     const resultado = jaVotou
@@ -180,14 +189,16 @@ function desenharEnquete(enquete) {
         `<span class="enquete-pct">${o.percentual}%</span>`
       : '';
     return `<button type="button" class="enquete-opcao${minha ? ' minha' : ''}" ` +
-      `data-tema="${enquete.tema}" data-opcao="${o.opcao}" aria-pressed="${minha}">` +
+      `data-tema="${enquete.tema}" data-opcao="${o.opcao}" aria-pressed="${minha}"${liberada ? '' : ' disabled'}>` +
       `<span class="enquete-texto">${minha ? '✔ ' : ''}${escapar(o.texto)}</span>${resultado}</button>`;
   }).join('');
-  const rodape = logado
-    ? (jaVotou
+  const rodape = !liberada
+    ? `🔒 ${enquete.totalVotos} voto(s) · selecione este tema no ingresso, em “Comprar ingresso”, para liberar a enquete${jaVotou ? ' e trocar seu voto' : ''}`
+    : !logado
+      ? `${enquete.totalVotos} voto(s) · tema selecionado ✔ · <a href="#conta">entre na sua conta</a> para votar`
+      : jaVotou
         ? `${enquete.totalVotos} voto(s) · toque em outra opção para trocar seu voto`
-        : `${enquete.totalVotos} voto(s) · toque numa opção para votar`)
-    : `${enquete.totalVotos} voto(s) · <a href="#conta">entre na sua conta</a> para votar`;
+        : `${enquete.totalVotos} voto(s) · toque numa opção para votar`;
   caixa.innerHTML =
     `<h4>🗳️ ${escapar(enquete.pergunta)}</h4>${opcoes}` +
     `<p class="nota enquete-rodape">${rodape}</p><p class="erro" hidden></p>`;
@@ -214,6 +225,10 @@ async function carregarEnquetes() {
 }
 
 async function votar(tema, opcao, caixa) {
+  if (temaSelecionadoCompra !== tema) {
+    $('#comprar').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
   if (!sessao().token) {
     $('#conta').scrollIntoView({ behavior: 'smooth' });
     mostrarMsgConta('Entre na sua conta para votar nas enquetes.');
@@ -239,6 +254,8 @@ async function votar(tema, opcao, caixa) {
 }
 
 function desenharStaffEnquetes() {
+  const totalVotos = $('#dash-votos');
+  if (totalVotos) totalVotos.textContent = enquetes.reduce((soma, e) => soma + e.totalVotos, 0);
   const caixa = $('#staff-enquetes');
   if (!caixa) return;
   caixa.innerHTML = enquetes.map((e) =>
@@ -280,6 +297,7 @@ function definirModoConta(modo) {
 
 // ---------- tela de perfil (estilo Football Predict) ----------
 let perfilAberto = false;
+let dashboardAberto = false;
 
 function iniciais(nome) {
   const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
@@ -302,6 +320,7 @@ function mostrarPerfil() {
   const s = sessao();
   if (!s.token) return;
   perfilAberto = true;
+  dashboardAberto = false;
   document.querySelectorAll('main > section').forEach((secao) => {
     secao.hidden = secao.id !== 'perfil';
   });
@@ -315,15 +334,29 @@ function mostrarPerfil() {
 
 function fecharPerfil(destino) {
   perfilAberto = false;
+  dashboardAberto = false;
   const s = sessao();
-  const gestor = Boolean(s.token) && s.perfil === 'gestor';
   document.querySelectorAll('main > section').forEach((secao) => {
-    if (secao.id === 'perfil') secao.hidden = true;
-    else if (secao.id === 'staff') secao.hidden = !gestor;
+    if (secao.id === 'perfil' || secao.id === 'staff') secao.hidden = true;
     else if (secao.id === 'conta') secao.hidden = Boolean(s.token);
     else secao.hidden = false;
   });
   if (destino) $(destino).scrollIntoView({ behavior: 'smooth' });
+}
+
+// Dashboard é a tela inicial do acesso de gestor (padrão Leaf Tech):
+// entra logado como gestor, cai direto nele.
+function mostrarDashboard() {
+  const s = sessao();
+  if (!s.token || s.perfil !== 'gestor') return;
+  dashboardAberto = true;
+  perfilAberto = false;
+  document.querySelectorAll('main > section').forEach((secao) => {
+    secao.hidden = secao.id !== 'staff';
+  });
+  carregarStaff();
+  desenharStaffEnquetes();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function atualizarConta() {
@@ -334,7 +367,7 @@ function atualizarConta() {
   $('#link-staff').hidden = !gestor;
   const aviso = $('#aviso-login-compra');
   if (aviso) aviso.hidden = logado;
-  if (!perfilAberto) fecharPerfil();
+  if (!perfilAberto && !dashboardAberto) fecharPerfil();
   if (logado) {
     carregarMinhas();
     if (gestor) carregarStaff();
@@ -353,8 +386,14 @@ $('#link-conta').addEventListener('click', (ev) => {
 });
 $('#btn-voltar-perfil').addEventListener('click', () => fecharPerfil('#inicio'));
 $('#btn-perfil-comprar').addEventListener('click', () => fecharPerfil('#comprar'));
-document.querySelectorAll('nav a[href="#temas"], nav a[href="#comprar"], nav a[href="#staff"], .logo')
-  .forEach((a) => a.addEventListener('click', () => { if (perfilAberto) fecharPerfil(); }));
+$('#btn-voltar-dashboard').addEventListener('click', () => fecharPerfil('#inicio'));
+$('#btn-dashboard-perfil').addEventListener('click', () => mostrarPerfil());
+$('#link-staff').addEventListener('click', (ev) => {
+  ev.preventDefault();
+  mostrarDashboard();
+});
+document.querySelectorAll('nav a[href="#temas"], nav a[href="#comprar"], .logo')
+  .forEach((a) => a.addEventListener('click', () => { if (perfilAberto || dashboardAberto) fecharPerfil(); }));
 
 $('#alternar-conta').addEventListener('click', (ev) => {
   ev.preventDefault();
@@ -364,15 +403,18 @@ $('#link-recuperar').addEventListener('click', (ev) => {
   ev.preventDefault();
   definirModoConta('recuperar');
 });
-$('#btn-sair').addEventListener('click', () => {
+function sairDaConta() {
   limparSessao();
   $('#confirmacao').hidden = true;
   definirModoConta('entrar');
   perfilAberto = false;
+  dashboardAberto = false;
   atualizarConta();
   carregarEnquetes();
   $('#conta').scrollIntoView({ behavior: 'smooth' });
-});
+}
+$('#btn-sair').addEventListener('click', sairDaConta);
+$('#btn-sair-dashboard').addEventListener('click', sairDaConta);
 
 $('#form-conta').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -402,7 +444,8 @@ $('#form-conta').addEventListener('submit', async (ev) => {
       salvarSessao(dados);
       atualizarConta();
       carregarEnquetes();
-      mostrarPerfil();
+      if (sessao().perfil === 'gestor') mostrarDashboard();
+      else mostrarPerfil();
     }
   } catch (e) {
     mostrarErroConta(e.message);
@@ -459,52 +502,103 @@ $('#form-redefinir').addEventListener('submit', async (ev) => {
 // ---------- minhas visitas e staff ----------
 async function carregarMinhas() {
   const corpo = $('#lista-minhas');
-  corpo.innerHTML = '<tr><td colspan="3">Carregando suas visitas...</td></tr>';
+  corpo.innerHTML = '<tr><td colspan="4">Carregando suas visitas...</td></tr>';
   try {
     minhasVisitas = await api('/api/minhas-respostas', { autenticado: true });
     corpo.innerHTML = minhasVisitas.length
       ? minhasVisitas.map((r) =>
           `<tr><td>${escapar(INGRESSOS[r.ingresso] || r.ingresso)}</td>` +
           `<td>${iconeTemaRegistro(r)}${escapar(nomeTemaRegistro(r))}</td>` +
+          `<td>${escapar(rotuloPagamento(r))}</td>` +
           `<td>${escapar(formatarData(r))}</td></tr>`).join('')
-      : '<tr><td colspan="3">Nenhuma visita ainda. Faça sua primeira compra na bilheteria.</td></tr>';
+      : '<tr><td colspan="4">Nenhuma visita ainda. Faça sua primeira compra na bilheteria.</td></tr>';
     atualizarEstatisticasPerfil();
   } catch (e) {
-    if (e.status === 401) { limparSessao(); perfilAberto = false; atualizarConta(); return; }
-    corpo.innerHTML = '<tr><td colspan="3">Não foi possível carregar agora. Recarregue a página.</td></tr>';
+    if (e.status === 401) { limparSessao(); perfilAberto = false; dashboardAberto = false; atualizarConta(); return; }
+    corpo.innerHTML = '<tr><td colspan="4">Não foi possível carregar agora. Recarregue a página.</td></tr>';
   }
+}
+
+// Gráfico de barras em CSS puro: linhas {rotulo, quantidade, receita}.
+function desenharGrafico(caixa, linhas) {
+  const maior = Math.max(1, ...linhas.map((l) => l.quantidade));
+  caixa.innerHTML = linhas.map((l) =>
+    `<div class="grafico-linha"><span class="grafico-rotulo">${escapar(l.rotulo)}</span>` +
+    `<span class="grafico-barra"><span style="width:${Math.round((l.quantidade / maior) * 100)}%"></span></span>` +
+    `<span class="grafico-valor">${l.quantidade} · ${formatarReais(l.receita)}</span></div>`).join('');
+}
+
+function desenharDashboard(lista) {
+  const receita = lista.reduce((soma, r) => soma + (PRECOS[r.ingresso] || 0), 0);
+  $('#dash-total-ingressos').textContent = lista.length;
+  $('#dash-receita').textContent = formatarReais(receita);
+  $('#dash-ticket-medio').textContent = formatarReais(lista.length ? receita / lista.length : 0);
+  desenharStaffEnquetes();
+
+  desenharGrafico($('#grafico-ingressos'), [1, 2, 3].map((id) => {
+    const doTipo = lista.filter((r) => Number(r.ingresso) === id);
+    return { rotulo: INGRESSOS_CURTO[id], quantidade: doTipo.length,
+             receita: doTipo.length * PRECOS[id] };
+  }));
+
+  const ordemPagamentos = ['dinheiro', 'debito', 'credito', 'pix', 'isento', 'nao-informado'];
+  desenharGrafico($('#grafico-pagamentos'), ordemPagamentos.map((chave) => {
+    const doPagamento = lista.filter((r) => chavePagamento(r) === chave);
+    return { rotulo: PAGAMENTOS[chave] || 'Não informado', quantidade: doPagamento.length,
+             receita: doPagamento.reduce((soma, r) => soma + (PRECOS[r.ingresso] || 0), 0) };
+  }));
+
+  const antigas = lista.filter((r) => !r.temaNome);
+  const linhasTemas = TEMAS.map((t) => {
+    const doTema = lista.filter((r) => r.temaNome === t.titulo);
+    return { rotulo: `${t.icone} ${t.titulo}`, quantidade: doTema.length,
+             receita: doTema.reduce((soma, r) => soma + (PRECOS[r.ingresso] || 0), 0) };
+  });
+  if (antigas.length) {
+    linhasTemas.push({ rotulo: '🏛️ Temas originais do PIM (2023)', quantidade: antigas.length,
+      receita: antigas.reduce((soma, r) => soma + (PRECOS[r.ingresso] || 0), 0) });
+  }
+  desenharGrafico($('#grafico-temas'), linhasTemas);
+
+  $('#sem-respostas').hidden = lista.length > 0;
+  $('#lista-respostas').innerHTML = lista.map((r) =>
+    `<tr><td>${escapar(formatarData(r))}</td><td>${escapar(r.nome)}</td>` +
+    `<td>${iconeTemaRegistro(r)}${escapar(nomeTemaRegistro(r))}</td>` +
+    `<td>${escapar(INGRESSOS_CURTO[r.ingresso] || r.ingresso)}</td>` +
+    `<td>${escapar(rotuloPagamento(r))}</td>` +
+    `<td>${formatarReais(PRECOS[r.ingresso] || 0)}</td></tr>`).join('');
 }
 
 async function carregarStaff() {
   try {
     const lista = await api('/api/respostas', { autenticado: true });
-    $('#sem-respostas').hidden = lista.length > 0;
-    $('#lista-respostas').innerHTML = lista.map((r) =>
-      `<tr><td>${escapar(r.nome)}</td><td>${escapar(INGRESSOS[r.ingresso] || r.ingresso)}</td>` +
-      `<td>${iconeTemaRegistro(r)}${escapar(nomeTemaRegistro(r))}</td>` +
-      `<td>${escapar(opiniaoRegistro(r))}</td>` +
-      `<td>${escapar(formatarData(r))}</td></tr>`).join('');
-    const antigas = lista.filter((r) => !r.temaNome).length;
-    $('#estatisticas').innerHTML = TEMAS.map((t) => {
-      const total = lista.filter((r) => r.temaNome === t.titulo).length;
-      return `<article class="cartao"><div class="icone">${t.icone}</div><h3>${total} visita(s)</h3><p>${escapar(t.titulo)}</p></article>`;
-    }).join('') + (antigas
-      ? `<article class="cartao"><div class="icone">🏛️</div><h3>${antigas} visita(s)</h3><p>Temas originais do PIM (2023)</p></article>`
-      : '');
-    desenharStaffEnquetes();
+    desenharDashboard(lista);
   } catch (e) {
-    if (e.status === 401) { limparSessao(); perfilAberto = false; atualizarConta(); return; }
+    if (e.status === 401) { limparSessao(); perfilAberto = false; dashboardAberto = false; atualizarConta(); return; }
     $('#sem-respostas').hidden = false;
-    $('#sem-respostas').textContent = 'Não foi possível carregar as respostas agora. Recarregue a página.';
+    $('#sem-respostas').textContent = 'Não foi possível carregar as vendas agora. Recarregue a página.';
   }
 }
 
 // ---------- compra ----------
+// Ingresso isento não pede pagamento; os demais escolhem a forma.
+function atualizarPagamento() {
+  const ingresso = document.querySelector('input[name=ingresso]:checked')?.value;
+  const isenta = ingresso === '3';
+  document.querySelectorAll('input[name=pagamento]').forEach((r) => { r.disabled = isenta; });
+  $('#nota-pagamento').textContent = isenta
+    ? 'Ingresso isento: sem pagamento, nada a escolher aqui.'
+    : 'É só a forma escolhida que fica registrada — nenhum dado de cartão é pedido.';
+}
+document.querySelectorAll('input[name=ingresso]').forEach((r) =>
+  r.addEventListener('change', atualizarPagamento));
+
 $('#form-compra').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const ingresso = document.querySelector('input[name=ingresso]:checked')?.value;
   const tema = document.querySelector('input[name=tema]:checked')?.value;
   const opiniao = document.querySelector('input[name=opiniao]:checked')?.value;
+  const pagamento = document.querySelector('input[name=pagamento]:checked')?.value;
   const erro = $('#erro');
   const falhar = (msg) => { erro.textContent = msg; erro.hidden = false; };
   erro.hidden = true;
@@ -515,6 +609,7 @@ $('#form-compra').addEventListener('submit', async (ev) => {
   }
   if (!tema) return falhar('Escolha o tema da visita.');
   if (!opiniao) return falhar('Responda o que você acha e conhece sobre o tema.');
+  if (ingresso !== '3' && !pagamento) return falhar('Escolha a forma de pagamento.');
 
   const btn = $('#btn-comprar');
   btn.disabled = true;
@@ -523,7 +618,8 @@ $('#form-compra').addEventListener('submit', async (ev) => {
     const dados = await api('/api/respostas', {
       metodo: 'POST',
       autenticado: true,
-      corpo: { ingresso: Number(ingresso), tema: Number(tema), opiniao: Number(opiniao) },
+      corpo: { ingresso: Number(ingresso), tema: Number(tema), opiniao: Number(opiniao),
+               formaPagamento: ingresso === '3' ? 'isento' : pagamento },
       aoEsperar: () => { btn.textContent = 'Acordando o servidor, aguarde...'; },
     });
     const t = temaPorId(tema);
@@ -531,15 +627,19 @@ $('#form-compra').addEventListener('submit', async (ev) => {
     conf.hidden = false;
     conf.innerHTML = `<h3>🎟️ Compra finalizada, ${escapar(sessao().nome)}!</h3>
       <p>Ingresso <strong>${INGRESSOS[ingresso]}</strong> para <strong>${t.icone} ${escapar(t.titulo)}</strong>.</p>
+      <p>Forma de pagamento: <strong>${escapar(PAGAMENTOS[dados.resposta.formaPagamento] || rotuloPagamento(dados.resposta))}</strong>.</p>
       <p>Entrada nº ${escapar(dados.entrada)} registrada no banco. Boa visita ao Museu do Futuro!</p>
       <p class="nota">Sua visita já aparece no seu perfil, em “Minhas visitas”.</p>`;
     conf.scrollIntoView({ behavior: 'smooth', block: 'center' });
     ev.target.reset();
     $('#bloco-opiniao').hidden = true;
+    temaSelecionadoCompra = null;
+    atualizarPagamento();
+    desenharEnquetes();
     carregarMinhas();
     if (sessao().perfil === 'gestor') carregarStaff();
   } catch (e) {
-    if (e.status === 401) { limparSessao(); perfilAberto = false; atualizarConta(); }
+    if (e.status === 401) { limparSessao(); perfilAberto = false; dashboardAberto = false; atualizarConta(); }
     falhar(e.message);
   } finally {
     btn.disabled = false;
@@ -548,8 +648,10 @@ $('#form-compra').addEventListener('submit', async (ev) => {
 });
 
 montarTemas();
+atualizarPagamento();
 definirModoConta('entrar');
 atualizarConta();
 carregarEnquetes();
 if (tokenReset && emailReset) $('#conta').scrollIntoView();
+else if (location.hash === '#staff') mostrarDashboard();
 else if (location.hash === '#perfil' && sessao().token) mostrarPerfil();
