@@ -6,21 +6,25 @@
 const TEMAS = [
   { id: 1, icone: '⚽', categoria: 'Esporte', sessao: [19, 30], titulo: 'Copa do Mundo Feminina 2027 no Brasil',
     descricao: 'O Brasil recebe o maior torneio do futebol feminino: seleções, craques e a torcida empurrando a nossa seleção em casa.',
+    imersao: 'Você dentro do evento: entrar em campo na Copa Feminina 2027, no meio da torcida empurrando a seleção brasileira em casa.',
     opinioes: ['Acompanho o futebol feminino e já estou na torcida pela seleção brasileira.',
                'Assisto aos grandes jogos e quero viver uma Copa no Brasil de perto.',
                'Estou começando a acompanhar agora e quero conhecer melhor as seleções.'] },
   { id: 2, icone: '🏅', categoria: 'Esporte', sessao: [18, 0], titulo: 'Olimpíadas Los Angeles 2028',
     descricao: 'A próxima edição dos Jogos Olímpicos: modalidades clássicas, novas provas e os atletas que vão brilhar em Los Angeles.',
+    imersao: 'Você dentro do evento: pisar na pista de Los Angeles 2028 e sentir a largada ao lado dos atletas olímpicos.',
     opinioes: ['Acompanho a Olimpíada inteira, do primeiro ao último dia.',
                'Assisto apenas às principais modalidades, pela TV e pela internet.',
                'Não consigo arrumar tempo para assistir e encaixar na minha rotina.'] },
   { id: 3, icone: '🎨', categoria: 'Artes', sessao: [20, 0], titulo: 'Arte Urbana e Grafite',
     descricao: 'Grafite, muralismo, stencil e lambe-lambe: a arte que toma os muros da cidade e conta a história de quem vive nela.',
+    imersao: 'Você dentro do evento: pegar a lata de spray e deixar sua marca no muro, junto dos artistas da cidade.',
     opinioes: ['Adoro arte urbana e sempre reparo nos grafites e murais da cidade.',
                'Curto quando vejo, mas não acompanho os artistas e eventos.',
                'Não entendo muito sobre o assunto e estou visitando para conhecer.'] },
   { id: 4, icone: '🎬', categoria: 'Artes', sessao: [21, 0], titulo: 'Cinema Brasileiro Contemporâneo',
     descricao: 'O cinema brasileiro de hoje: dramas, comédias, suspenses e documentários que estão levando o Brasil para as telas do mundo.',
+    imersao: 'Você dentro do evento: sair da poltrona e entrar em cena, como parte do elenco do cinema brasileiro de hoje.',
     opinioes: ['Assisto a muitos filmes brasileiros e acompanho os lançamentos.',
                'Vejo os mais comentados, principalmente quando todo mundo está falando.',
                'Quase não assisto a cinema brasileiro e quero começar a conhecer.'] },
@@ -257,6 +261,7 @@ function montarTemas() {
     `<article class="cartao"><div class="icone">${t.icone}</div>` +
     `<span class="categoria">${escapar(t.categoria)}</span>` +
     `<h3>${escapar(t.titulo)}</h3><p>${escapar(t.descricao)}</p>` +
+    `<p class="imersao">✨ ${escapar(t.imersao)}</p>` +
     `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">–</strong> ingresso(s) vendido(s)<br>` +
     `🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p>` +
     `<div class="enquete" id="enquete-${t.id}"><p class="nota">Carregando enquete...</p></div></article>`).join('');
@@ -272,7 +277,7 @@ function montarTemas() {
 
 function montarOpinioes(tema) {
   $('#bloco-opiniao').hidden = false;
-  $('#pergunta-opiniao').textContent = `Você escolheu “${tema.titulo}”. O que você acha e conhece sobre o tema?`;
+  $('#pergunta-opiniao').textContent = `${tema.imersao} O que você acha e conhece sobre o tema?`;
   $('#opcoes-opiniao').innerHTML = tema.opinioes.map((o, i) =>
     `<label class="opcao"><input type="radio" name="opiniao" value="${i + 1}"> ${escapar(o)}</label>`).join('');
 }
@@ -294,14 +299,14 @@ function desenharEnquete(enquete) {
       `<span class="enquete-texto">${minha ? '✔ ' : ''}${escapar(o.texto)}</span>${resultado}</button>`;
   }).join('');
   const rodape = !liberada
-    ? `🔒 ${enquete.totalVotos} voto(s) · selecione este tema no ingresso, em “Comprar ingresso”, para liberar a enquete${jaVotou ? ' e trocar seu voto' : ''}`
+    ? `🔒 ${enquete.totalVotos} voto(s) · selecione este tema no ingresso, em “Comprar ingresso”, para liberar sua voz no evento${jaVotou ? ' e trocar seu voto' : ''}`
     : !logado
       ? `${enquete.totalVotos} voto(s) · tema selecionado ✔ · <a href="#conta">entre na sua conta</a> para votar`
       : jaVotou
         ? `${enquete.totalVotos} voto(s) · toque em outra opção para trocar seu voto`
         : `${enquete.totalVotos} voto(s) · toque numa opção para votar`;
   caixa.innerHTML =
-    `<h4>🗳️ ${escapar(enquete.pergunta)}</h4>${opcoes}` +
+    `<h4>🗳️ Sua voz no evento</h4><p class="nota">${escapar(enquete.pergunta)}</p>${opcoes}` +
     `<p class="nota enquete-rodape">${rodape}</p><p class="erro" hidden></p>`;
   caixa.querySelectorAll('.enquete-opcao').forEach((btn) =>
     btn.addEventListener('click', () => votar(enquete.tema, Number(btn.dataset.opcao), caixa)));
@@ -647,9 +652,9 @@ function gerarPdfIngresso(d) {
   ret(40, 662, 515, 120, '0.06 0.07 0.15 rg');
   ret(40, 654, 515, 8, '1 0.72 0.03 rg');
   texto(70, 736, 'F2', 28, '1 1 1 rg', d.museu);
-  texto(70, 712, 'F1', 13, '0.85 0.87 1 rg', 'Ingresso de visita - exposição futurista');
-  ret(70, 676, 300, 24, '1 0.72 0.03 rg');
-  texto(82, 683, 'F2', 12, '0.1 0.08 0 rg', 'INGRESSO FICTÍCIO - DEMONSTRAÇÃO');
+  texto(70, 712, 'F1', 13, '0.85 0.87 1 rg', 'Credencial de integrante - exposição futurista');
+  ret(70, 676, 360, 24, '1 0.72 0.03 rg');
+  texto(82, 683, 'F2', 12, '0.1 0.08 0 rg', 'PARTICIPANTE - INGRESSO FICTÍCIO');
   let y = 618;
   texto(70, y, 'F1', 11, '0.45 0.47 0.65 rg', 'EVENTO / TEMA SELECIONADO'); y -= 26;
   for (const linha of quebrar(d.tema, 42)) { texto(70, y, 'F2', 19, '0.06 0.07 0.15 rg', linha); y -= 24; }
@@ -659,7 +664,7 @@ function gerarPdfIngresso(d) {
     texto(250, y, 'F2', 13, '0.06 0.07 0.15 rg', valor);
     y -= 30;
   };
-  campo('Visitante', d.visitante);
+  campo('Integrante', d.visitante);
   if (d.documento) campo('Documento', d.documento);
   campo('Tipo de ingresso', d.tipo);
   campo('Valor integral', d.valor);
@@ -816,8 +821,8 @@ $('#form-compra').addEventListener('submit', async (ev) => {
       <p>Valor integral: <strong>${formatarReais(PRECOS[1])}</strong> · ${escapar(DESCONTO_ROTULOS[ingresso])}: <strong>${DESCONTOS[ingresso] ? `−${formatarReais(DESCONTOS[ingresso])}` : formatarReais(0)}</strong> · Total: <strong>${formatarReais(PRECOS[ingresso] || 0)}</strong>.</p>
       <p>Forma de pagamento: <strong>${escapar(PAGAMENTOS[dados.resposta.formaPagamento] || rotuloPagamento(dados.resposta))}</strong>.</p>
       <p>Entrada nº ${escapar(dados.entrada)} registrada no banco. Boa visita ao Museu do Futuro!</p>
-      <p><button type="button" class="botao" id="btn-baixar-ingresso">Baixar ingresso em PDF</button></p>
-      <p class="nota">Ingresso fictício, gerado no seu navegador. Sua visita já aparece no seu perfil, em “Minhas visitas”, onde dá para baixar de novo.</p>`;
+      <p><button type="button" class="botao" id="btn-baixar-ingresso">Baixar credencial de integrante (PDF)</button></p>
+      <p class="nota">Credencial fictícia de integrante, gerada no seu navegador. Sua visita já aparece no seu perfil, em “Minhas visitas”, onde dá para baixar de novo.</p>`;
     $('#btn-baixar-ingresso').addEventListener('click', () =>
       baixarIngressoPdf(dados.resposta, dados.entrada, dados.documento));
     if (dados.documento) meuDocumento = dados.documento;

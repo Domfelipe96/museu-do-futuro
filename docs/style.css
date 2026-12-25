@@ -96,3 +96,4 @@ select{padding:.75rem;border-radius:10px;border:1px solid #3a4070;background:#12
 .btn-olho{background:#12152f;border:1px solid #3a4070;border-radius:10px;color:var(--texto);cursor:pointer;padding:0 .8rem;font-size:1.05rem;line-height:1}
 .btn-olho:hover{border-color:var(--destaque)}
 .btn-olho[aria-pressed="true"]{border-color:var(--destaque);background:#2a230f}
+.imersao{margin-top:.7rem;color:var(--destaque)!important;font-weight:600}
