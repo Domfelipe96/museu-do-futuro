@@ -4,6 +4,8 @@ Modelo de Projeto Integrador Multidisciplinar (PIM) do 2º semestre de ADS: sist
 
 ## Versão web remodernizada (2026)
 
+A ideia do Museu do Futuro é fazer uma apresentação futurista de temas da atualidade utilizando um processo de imersão, para que a pessoa se sinta literalmente dentro do evento — sendo muito mais do que apenas um visitante ou telespectador, servindo realmente como um integrante do evento.
+
 O sistema original, feito em C para rodar no terminal do Windows em 2023, ganhou uma versão web no mesmo padrão dos projetos atuais do autor:
 
 - **Site:** https://domfelipe96.github.io/museu-do-futuro/
