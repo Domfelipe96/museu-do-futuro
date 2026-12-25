@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Museu do Futuro — Bilheteria</title>
 <meta name="description" content="Museu multitemático: compre seu ingresso, escolha um tema e conte o que você conhece sobre ele. Versão web remodernizada do PIM do 2º semestre de ADS.">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header class="topo">
@@ -13,7 +13,8 @@
   <nav>
     <a href="#temas">Temas</a>
     <a href="#comprar">Comprar ingresso</a>
-    <a href="#staff">Staff</a>
+    <a href="#conta" id="link-conta">Entrar</a>
+    <a href="#staff" id="link-staff" hidden>Staff</a>
   </nav>
 </header>
 
@@ -30,12 +31,46 @@
     <div class="grade" id="grade-temas"></div>
   </section>
 
+  <section id="conta">
+    <h2>Minha conta</h2>
+    <div id="conta-logada" class="confirmacao" hidden>
+      <p id="conta-resumo"></p>
+      <button class="botao" id="btn-sair" type="button">Sair</button>
+    </div>
+    <form id="form-conta" novalidate>
+      <label id="campo-nome" hidden>Seu nome
+        <input id="conta-nome" type="text" autocomplete="name" placeholder="Nome completo">
+      </label>
+      <label>E-mail
+        <input id="conta-email" type="email" autocomplete="email" placeholder="voce@email.com" required>
+      </label>
+      <label id="campo-senha">Senha
+        <input id="conta-senha" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
+      </label>
+      <p class="erro" id="erro-conta" role="alert" hidden></p>
+      <p class="nota" id="msg-conta" hidden></p>
+      <button class="botao" type="submit" id="btn-conta">Entrar</button>
+      <p class="nota">
+        <a href="#" id="alternar-conta">Ainda não tem conta? Cadastre-se</a> ·
+        <a href="#" id="link-recuperar">Esqueci minha senha</a>
+      </p>
+    </form>
+    <form id="form-redefinir" novalidate hidden>
+      <label>Nova senha
+        <input id="nova-senha" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+      </label>
+      <label>Confirmar nova senha
+        <input id="nova-senha2" type="password" autocomplete="new-password">
+      </label>
+      <p class="erro" id="erro-redefinir" role="alert" hidden></p>
+      <button class="botao" type="submit">Salvar nova senha</button>
+    </form>
+  </section>
+
   <section id="comprar">
     <h2>Comprar ingresso</h2>
+    <p class="nota" id="aviso-login-compra">Para comprar, <a href="#conta">entre na sua conta</a> ou cadastre-se — sua visita fica salva em “Minhas visitas”.</p>
     <form id="form-compra" novalidate>
-      <label>Seu nome
-        <input id="nome" type="text" autocomplete="name" placeholder="Nome completo" required>
-      </label>
       <fieldset>
         <legend>Tipo de ingresso</legend>
         <label class="opcao"><input type="radio" name="ingresso" value="1" checked> Integral — R$ 49,90</label>
@@ -55,11 +90,18 @@
       <button class="botao" type="submit" id="btn-comprar">Finalizar compra</button>
     </form>
     <div id="confirmacao" class="confirmacao" hidden></div>
+    <div id="minhas" hidden>
+      <h3>Minhas visitas</h3>
+      <div class="tabela-wrap"><table>
+        <thead><tr><th>Ingresso</th><th>Tema</th><th>Data</th></tr></thead>
+        <tbody id="lista-minhas"></tbody>
+      </table></div>
+    </div>
   </section>
 
-  <section id="staff">
+  <section id="staff" hidden>
     <h2>Área do staff</h2>
-    <p>Respostas registradas neste aparelho e estatísticas por tema — o equivalente web do antigo <code>respostas.csv</code>.</p>
+    <p>Respostas registradas no banco e estatísticas por tema — o equivalente web do antigo <code>respostas.csv</code>.</p>
     <div id="estatisticas" class="grade"></div>
     <div class="tabela-wrap">
       <table>
@@ -67,7 +109,7 @@
         <tbody id="lista-respostas"></tbody>
       </table>
     </div>
-    <p id="sem-respostas" class="nota">Nenhuma resposta ainda. Faça a primeira compra acima.</p>
+    <p id="sem-respostas" class="nota">Nenhuma resposta ainda.</p>
   </section>
 </main>
 
@@ -75,6 +117,6 @@
   <p>Museu do Futuro — projeto de Felipe Domiciano de Menezes. Original em C (2023) preservado neste repositório.</p>
 </footer>
 
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

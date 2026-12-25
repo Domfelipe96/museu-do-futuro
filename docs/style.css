@@ -23,7 +23,11 @@ h2{border-left:4px solid var(--destaque2);padding-left:.6rem}
 .cartao p{color:var(--suave);margin:0;font-size:.95rem}
 form{display:grid;gap:1.1rem;background:var(--cartao);border:1px solid #2a2f5c;border-radius:14px;padding:1.2rem}
 label{display:grid;gap:.35rem;font-weight:600}
-input[type=text]{padding:.75rem;border-radius:10px;border:1px solid #3a4070;background:#12152f;color:var(--texto);font-size:1rem}
+input[type=text],input[type=email],input[type=password]{padding:.75rem;border-radius:10px;border:1px solid #3a4070;background:#12152f;color:var(--texto);font-size:1rem;width:100%}
+[hidden]{display:none!important}
+.nota a{color:var(--destaque2)}
+#minhas{margin-top:1.5rem}
+.confirmacao p{margin:.4rem 0}
 fieldset{border:1px solid #2a2f5c;border-radius:10px;display:grid;gap:.5rem;padding:.9rem}
 legend{font-weight:700;padding:0 .4rem}
 .opcao{display:flex;gap:.55rem;align-items:flex-start;font-weight:400;cursor:pointer}
