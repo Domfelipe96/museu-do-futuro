@@ -4,22 +4,22 @@
 // 25/12/2026. Os temas originais do PIM (2023) ficam só como histórico:
 // visitas antigas, sem snapshot de nome, são exibidas com os nomes da época.
 const TEMAS = [
-  { id: 1, icone: '⚽', categoria: 'Esporte', titulo: 'Copa do Mundo Feminina 2027 no Brasil',
+  { id: 1, icone: '⚽', categoria: 'Esporte', sessao: [19, 30], titulo: 'Copa do Mundo Feminina 2027 no Brasil',
     descricao: 'O Brasil recebe o maior torneio do futebol feminino: seleções, craques e a torcida empurrando a nossa seleção em casa.',
     opinioes: ['Acompanho o futebol feminino e já estou na torcida pela seleção brasileira.',
                'Assisto aos grandes jogos e quero viver uma Copa no Brasil de perto.',
                'Estou começando a acompanhar agora e quero conhecer melhor as seleções.'] },
-  { id: 2, icone: '🏅', categoria: 'Esporte', titulo: 'Olimpíadas Los Angeles 2028',
+  { id: 2, icone: '🏅', categoria: 'Esporte', sessao: [18, 0], titulo: 'Olimpíadas Los Angeles 2028',
     descricao: 'A próxima edição dos Jogos Olímpicos: modalidades clássicas, novas provas e os atletas que vão brilhar em Los Angeles.',
     opinioes: ['Acompanho a Olimpíada inteira, do primeiro ao último dia.',
                'Assisto apenas às principais modalidades, pela TV e pela internet.',
                'Não consigo arrumar tempo para assistir e encaixar na minha rotina.'] },
-  { id: 3, icone: '🎨', categoria: 'Artes', titulo: 'Arte Urbana e Grafite',
+  { id: 3, icone: '🎨', categoria: 'Artes', sessao: [20, 0], titulo: 'Arte Urbana e Grafite',
     descricao: 'Grafite, muralismo, stencil e lambe-lambe: a arte que toma os muros da cidade e conta a história de quem vive nela.',
     opinioes: ['Adoro arte urbana e sempre reparo nos grafites e murais da cidade.',
                'Curto quando vejo, mas não acompanho os artistas e eventos.',
                'Não entendo muito sobre o assunto e estou visitando para conhecer.'] },
-  { id: 4, icone: '🎬', categoria: 'Artes', titulo: 'Cinema Brasileiro Contemporâneo',
+  { id: 4, icone: '🎬', categoria: 'Artes', sessao: [21, 0], titulo: 'Cinema Brasileiro Contemporâneo',
     descricao: 'O cinema brasileiro de hoje: dramas, comédias, suspenses e documentários que estão levando o Brasil para as telas do mundo.',
     opinioes: ['Assisto a muitos filmes brasileiros e acompanho os lançamentos.',
                'Vejo os mais comentados, principalmente quando todo mundo está falando.',
@@ -146,6 +146,22 @@ async function api(caminho, { metodo = 'GET', corpo, autenticado = false, aoEspe
   return dados;
 }
 
+// Próxima sessão fictícia: próximo sábado à noite (pico de demanda de
+// cinema), no horário do tema. Se hoje é sábado e ainda não chegou a hora,
+// é hoje; senão, o sábado seguinte. É exemplo, não venda real de sessão.
+function proximaSessao(tema, agora = new Date()) {
+  const [hora, minuto] = tema.sessao;
+  const sessao = new Date(agora);
+  sessao.setHours(hora, minuto, 0, 0);
+  let diasAteSabado = (6 - agora.getDay() + 7) % 7;
+  if (diasAteSabado === 0 && agora >= sessao) diasAteSabado = 7;
+  sessao.setDate(sessao.getDate() + diasAteSabado);
+  const dia = sessao.toLocaleDateString('pt-BR', { weekday: 'long' });
+  const data = sessao.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const horario = sessao.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `${dia}, ${data} às ${horario}`;
+}
+
 // ---------- temas, compra e enquetes ----------
 let enquetes = []; // resultado vindo da API, com meuVoto quando logado
 let minhasVisitas = null;
@@ -158,6 +174,8 @@ function montarTemas() {
     `<article class="cartao"><div class="icone">${t.icone}</div>` +
     `<span class="categoria">${escapar(t.categoria)}</span>` +
     `<h3>${escapar(t.titulo)}</h3><p>${escapar(t.descricao)}</p>` +
+    `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">–</strong> ingresso(s) vendido(s)<br>` +
+    `🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p>` +
     `<div class="enquete" id="enquete-${t.id}"><p class="nota">Carregando enquete...</p></div></article>`).join('');
   $('#opcoes-tema').innerHTML = TEMAS.map((t) =>
     `<label class="opcao"><input type="radio" name="tema" value="${t.id}"> ${t.icone} ${escapar(t.titulo)}</label>`).join('');
@@ -186,7 +204,7 @@ function desenharEnquete(enquete) {
     const minha = enquete.meuVoto === o.opcao;
     const resultado = jaVotou
       ? `<span class="enquete-barra"><span style="width:${o.percentual}%"></span></span>` +
-        `<span class="enquete-pct">${o.percentual}%</span>`
+        `<span class="enquete-pct">${o.votos} voto(s)</span>`
       : '';
     return `<button type="button" class="enquete-opcao${minha ? ' minha' : ''}" ` +
       `data-tema="${enquete.tema}" data-opcao="${o.opcao}" aria-pressed="${minha}"${liberada ? '' : ' disabled'}>` +
@@ -210,6 +228,16 @@ function desenharEnquetes() {
   enquetes.forEach(desenharEnquete);
   desenharStaffEnquetes();
   atualizarEstatisticasPerfil();
+}
+
+async function carregarVendidos() {
+  try {
+    const contagem = await api('/api/temas/vendidos');
+    contagem.forEach((c) => {
+      const el = $(`#vendidos-tema-${c.tema}`);
+      if (el) el.textContent = c.vendidos;
+    });
+  } catch (_e) { /* mantém o traço até recarregar */ }
 }
 
 async function carregarEnquetes() {
@@ -262,7 +290,7 @@ function desenharStaffEnquetes() {
     `<article class="cartao"><h3>${escapar(e.temaNome)}</h3>` +
     `<p>${escapar(e.pergunta)}</p>` +
     e.opcoes.map((o) =>
-      `<p class="staff-enquete-opcao">${escapar(o.texto)}: <strong>${o.votos} voto(s) (${o.percentual}%)</strong></p>`).join('') +
+      `<p class="staff-enquete-opcao">${escapar(o.texto)}: <strong>${o.votos} voto(s)</strong></p>`).join('') +
     `<p class="nota">Total: ${e.totalVotos} voto(s)</p></article>`).join('');
 }
 
@@ -637,6 +665,7 @@ $('#form-compra').addEventListener('submit', async (ev) => {
     atualizarPagamento();
     desenharEnquetes();
     carregarMinhas();
+    carregarVendidos();
     if (sessao().perfil === 'gestor') carregarStaff();
   } catch (e) {
     if (e.status === 401) { limparSessao(); perfilAberto = false; dashboardAberto = false; atualizarConta(); }
@@ -652,6 +681,7 @@ atualizarPagamento();
 definirModoConta('entrar');
 atualizarConta();
 carregarEnquetes();
+carregarVendidos();
 if (tokenReset && emailReset) $('#conta').scrollIntoView();
 else if (location.hash === '#staff') mostrarDashboard();
 else if (location.hash === '#perfil' && sessao().token) mostrarPerfil();

@@ -8,8 +8,9 @@ O sistema original, feito em C para rodar no terminal do Windows em 2023, ganhou
 
 - **Site:** https://domfelipe96.github.io/museu-do-futuro/
 - Página do museu com 4 temas atualizados de esportes e artes (Copa do Mundo Feminina 2027 no Brasil, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo), escolhidos pelo autor em 25/12/2026
-- Enquete específica em cada tema, liberada ao selecionar o tema no ingresso, com voto salvo no banco (um por pessoa, com troca) e resultados em porcentagem
+- Enquete específica em cada tema, liberada ao selecionar o tema no ingresso, com voto salvo no banco (um por pessoa, com troca) e resultado em quantidade de votos, sem porcentagem
 - Conta própria com tela de perfil (estatísticas e histórico de visitas), compra de ingresso (integral, meia-entrada ou isenta) com forma de pagamento registrada (dinheiro, débito, crédito ou PIX; isenta sem pagamento) salva no banco e questionário de opinião por tema
+- Cada tema mostra a quantidade real de ingressos vendidos e o horário fictício da próxima sessão (sábado à noite, pico de cinema)
 - Dashboard do gestor como tela inicial do staff, no padrão da Leaf Tech: total de ingressos, receita, ticket médio, gráficos por tipo de ingresso, forma de pagamento e tema, totais das enquetes e vendas recentes; visitas dos temas originais continuam exibidas com os nomes da época
 - Código em `docs/` (HTML, CSS e JavaScript), publicado via GitHub Pages a partir da `main`
 
