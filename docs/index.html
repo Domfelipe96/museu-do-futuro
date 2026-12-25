@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Museu do Futuro — Bilheteria</title>
 <meta name="description" content="Museu de esportes e artes: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo. Compre seu ingresso, vote nas enquetes e conte o que você conhece sobre cada tema.">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="topo">
@@ -88,6 +88,21 @@
         <label class="opcao"><input type="radio" name="pagamento" value="credito"> Crédito</label>
         <label class="opcao"><input type="radio" name="pagamento" value="pix" checked> PIX</label>
         <p class="nota" id="nota-pagamento">É só a forma escolhida que fica registrada — nenhum dado de cartão é pedido.</p>
+        <div class="qr-container" id="bloco-pix">
+          <img src="qrcode-pix.png" alt="Código QR fictício para PIX de demonstração" width="220" height="220">
+          <div class="tipo">Chave PIX: CNPJ</div>
+          <div class="cnpj" id="chave-pix">12.345.678/0001-90</div>
+          <div class="nome">Museu do Futuro LTDA</div>
+          <button class="botao-secundario" id="btn-copiar-pix" type="button">Copiar chave</button>
+          <span class="nota" id="pix-copiado" role="status"></span>
+          <p class="nota">PIX fictício, só para demonstração — não pague de verdade.</p>
+        </div>
+      </fieldset>
+      <fieldset id="resumo-compra">
+        <legend>Resumo</legend>
+        <p>Valor integral: <strong id="resumo-valor">R$ 49,90</strong></p>
+        <p><span id="resumo-desconto-rotulo">Desconto</span>: <strong id="resumo-desconto">R$ 0,00</strong></p>
+        <p>Total: <strong id="resumo-total">R$ 49,90</strong></p>
       </fieldset>
       <p class="lgpd">🔒 Seus dados estão seguros de acordo com a LGPD (Lei nº 13.709/2018).</p>
       <p class="erro" id="erro" role="alert" hidden></p>
@@ -160,6 +175,6 @@
   <p>Museu do Futuro — projeto de Felipe Domiciano de Menezes. Original em C (2023) preservado neste repositório.</p>
 </footer>
 
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

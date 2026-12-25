@@ -49,8 +49,13 @@ const TEMAS_ANTIGOS = {
 const INGRESSOS = { 1: 'Integral — R$ 49,90', 2: 'Meia-entrada — R$ 24,90', 3: 'Isenta — R$ 0,00' };
 const INGRESSOS_CURTO = { 1: 'Integral', 2: 'Meia-entrada', 3: 'Isenta' };
 const PRECOS = { 1: 49.9, 2: 24.9, 3: 0 };
-// Formas de pagamento no padrão Leaf Tech; 'isento' é o ingresso gratuito
-// e registro antigo sem o campo aparece como "Não informado".
+// Desconto exibido no resumo, fechando exato no total cobrado: a meia é
+// R$ 24,90 (preço mantido do projeto), então o abatimento é R$ 25,00.
+const DESCONTOS = { 1: 0, 2: 25, 3: 49.9 };
+const DESCONTO_ROTULOS = { 1: 'Desconto', 2: 'Desconto de meia-entrada', 3: 'Desconto de isenção' };
+// Formas de pagamento no padrão Leaf Tech; isenta nova grava 'dinheiro'
+// com total R$ 0,00. 'isento' só aparece em registro antigo, e registro
+// antigo sem o campo aparece como "Não informado".
 const PAGAMENTOS = { dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', pix: 'PIX', isento: 'Isento' };
 const rotuloPagamento = (r) =>
   PAGAMENTOS[r.formaPagamento] || (Number(r.ingresso) === 3 ? 'Isento' : 'Não informado');
@@ -609,17 +614,43 @@ async function carregarStaff() {
 }
 
 // ---------- compra ----------
-// Ingresso isento não pede pagamento; os demais escolhem a forma.
+// Isenta seleciona Dinheiro automaticamente e abate o valor integral;
+// meia abate R$ 25,00. O resumo sempre fecha exato no total cobrado.
 function atualizarPagamento() {
-  const ingresso = document.querySelector('input[name=ingresso]:checked')?.value;
+  const ingresso = document.querySelector('input[name=ingresso]:checked')?.value || '1';
   const isenta = ingresso === '3';
-  document.querySelectorAll('input[name=pagamento]').forEach((r) => { r.disabled = isenta; });
+  if (isenta) {
+    const dinheiro = document.querySelector('input[name=pagamento][value=dinheiro]');
+    if (dinheiro) dinheiro.checked = true;
+  }
+  document.querySelectorAll('input[name=pagamento]').forEach((r) => {
+    r.disabled = isenta && r.value !== 'dinheiro';
+  });
   $('#nota-pagamento').textContent = isenta
-    ? 'Ingresso isento: sem pagamento, nada a escolher aqui.'
+    ? 'Isenção selecionada: forma de pagamento em Dinheiro e desconto integral aplicado, total R$ 0,00.'
     : 'É só a forma escolhida que fica registrada — nenhum dado de cartão é pedido.';
+  const desconto = DESCONTOS[ingresso] || 0;
+  $('#resumo-valor').textContent = formatarReais(PRECOS[1]);
+  $('#resumo-desconto-rotulo').textContent = DESCONTO_ROTULOS[ingresso] || 'Desconto';
+  $('#resumo-desconto').textContent = desconto
+    ? `−${formatarReais(desconto)}` : formatarReais(0);
+  $('#resumo-total').textContent = formatarReais(PRECOS[ingresso] || 0);
+  const pagamento = document.querySelector('input[name=pagamento]:checked')?.value;
+  $('#bloco-pix').hidden = isenta || pagamento !== 'pix';
 }
 document.querySelectorAll('input[name=ingresso]').forEach((r) =>
   r.addEventListener('change', atualizarPagamento));
+document.querySelectorAll('input[name=pagamento]').forEach((r) =>
+  r.addEventListener('change', atualizarPagamento));
+$('#btn-copiar-pix').addEventListener('click', async () => {
+  const chave = $('#chave-pix').textContent.trim();
+  try {
+    await navigator.clipboard.writeText(chave);
+    $('#pix-copiado').textContent = 'Chave copiada ✔';
+  } catch {
+    $('#pix-copiado').textContent = chave;
+  }
+});
 
 $('#form-compra').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -647,7 +678,7 @@ $('#form-compra').addEventListener('submit', async (ev) => {
       metodo: 'POST',
       autenticado: true,
       corpo: { ingresso: Number(ingresso), tema: Number(tema), opiniao: Number(opiniao),
-               formaPagamento: ingresso === '3' ? 'isento' : pagamento },
+               formaPagamento: ingresso === '3' ? 'dinheiro' : pagamento },
       aoEsperar: () => { btn.textContent = 'Acordando o servidor, aguarde...'; },
     });
     const t = temaPorId(tema);
@@ -655,6 +686,7 @@ $('#form-compra').addEventListener('submit', async (ev) => {
     conf.hidden = false;
     conf.innerHTML = `<h3>🎟️ Compra finalizada, ${escapar(sessao().nome)}!</h3>
       <p>Ingresso <strong>${INGRESSOS[ingresso]}</strong> para <strong>${t.icone} ${escapar(t.titulo)}</strong>.</p>
+      <p>Valor integral: <strong>${formatarReais(PRECOS[1])}</strong> · ${escapar(DESCONTO_ROTULOS[ingresso])}: <strong>${DESCONTOS[ingresso] ? `−${formatarReais(DESCONTOS[ingresso])}` : formatarReais(0)}</strong> · Total: <strong>${formatarReais(PRECOS[ingresso] || 0)}</strong>.</p>
       <p>Forma de pagamento: <strong>${escapar(PAGAMENTOS[dados.resposta.formaPagamento] || rotuloPagamento(dados.resposta))}</strong>.</p>
       <p>Entrada nº ${escapar(dados.entrada)} registrada no banco. Boa visita ao Museu do Futuro!</p>
       <p class="nota">Sua visita já aparece no seu perfil, em “Minhas visitas”.</p>`;
