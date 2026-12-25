@@ -7,24 +7,32 @@ const TEMAS = [
   { id: 1, icone: '⚽', categoria: 'Esporte', sessao: [19, 30], titulo: 'Copa do Mundo Feminina 2027 no Brasil',
     descricao: 'O Brasil recebe o maior torneio do futebol feminino: seleções, craques e a torcida empurrando a nossa seleção em casa.',
     imersao: 'Você dentro do evento: entrar em campo na Copa Feminina 2027, no meio da torcida empurrando a seleção brasileira em casa.',
+    dentro: { papel: 'Integrante da torcida brasileira, dentro da arquibancada imersiva',
+              vive: 'Na sessão, você entra no clima do estádio: cantos da torcida ao redor, telões por todos os lados e a sensação de empurrar a seleção em casa, como quem faz parte do jogo — não só assiste.' },
     opinioes: ['Acompanho o futebol feminino e já estou na torcida pela seleção brasileira.',
                'Assisto aos grandes jogos e quero viver uma Copa no Brasil de perto.',
                'Estou começando a acompanhar agora e quero conhecer melhor as seleções.'] },
   { id: 2, icone: '🏅', categoria: 'Esporte', sessao: [18, 0], titulo: 'Olimpíadas Los Angeles 2028',
     descricao: 'A próxima edição dos Jogos Olímpicos: modalidades clássicas, novas provas e os atletas que vão brilhar em Los Angeles.',
     imersao: 'Você dentro do evento: pisar na pista de Los Angeles 2028 e sentir a largada ao lado dos atletas olímpicos.',
+    dentro: { papel: 'Atleta por um dia, na pista de Los Angeles 2028',
+              vive: 'Na sessão, você pisa na pista, ouve o tiro de largada e sente a prova ao lado dos atletas olímpicos, como integrante da delegação — não só da arquibancada.' },
     opinioes: ['Acompanho a Olimpíada inteira, do primeiro ao último dia.',
                'Assisto apenas às principais modalidades, pela TV e pela internet.',
                'Não consigo arrumar tempo para assistir e encaixar na minha rotina.'] },
   { id: 3, icone: '🎨', categoria: 'Artes', sessao: [20, 0], titulo: 'Arte Urbana e Grafite',
     descricao: 'Grafite, muralismo, stencil e lambe-lambe: a arte que toma os muros da cidade e conta a história de quem vive nela.',
     imersao: 'Você dentro do evento: pegar a lata de spray e deixar sua marca no muro, junto dos artistas da cidade.',
+    dentro: { papel: 'Artista da cidade, de lata de spray na mão',
+              vive: 'Na sessão, você escolhe as cores, testa o traço e deixa sua marca no muro coletivo, junto dos artistas — sua arte passa a fazer parte da exposição, não só o seu olhar.' },
     opinioes: ['Adoro arte urbana e sempre reparo nos grafites e murais da cidade.',
                'Curto quando vejo, mas não acompanho os artistas e eventos.',
                'Não entendo muito sobre o assunto e estou visitando para conhecer.'] },
   { id: 4, icone: '🎬', categoria: 'Artes', sessao: [21, 0], titulo: 'Cinema Brasileiro Contemporâneo',
     descricao: 'O cinema brasileiro de hoje: dramas, comédias, suspenses e documentários que estão levando o Brasil para as telas do mundo.',
     imersao: 'Você dentro do evento: sair da poltrona e entrar em cena, como parte do elenco do cinema brasileiro de hoje.',
+    dentro: { papel: 'Parte do elenco, entre a cena e os bastidores',
+              vive: 'Na sessão, você sai da poltrona e entra em cena: claquete, bastidores e a sensação de estar dentro do filme brasileiro — integrante da história, não só espectador.' },
     opinioes: ['Assisto a muitos filmes brasileiros e acompanho os lançamentos.',
                'Vejo os mais comentados, principalmente quando todo mundo está falando.',
                'Quase não assisto a cinema brasileiro e quero começar a conhecer.'] },
@@ -254,7 +262,8 @@ let enquetes = []; // resultado vindo da API, com meuVoto quando logado
 let minhasVisitas = null;
 // Fluxo guiado (pedido do Felipe): os 4 temas em exposição aparecem com
 // uma bolinha de seleção; marcar a bolinha (ou o tema no formulário)
-// seleciona o tema da compra e exibe somente a enquete dele → votar →
+// seleciona o tema da compra e exibe somente a enquete dele, seguida do
+// bloco "Você dentro do evento" no mesmo quadro → votar →
 // "Continuar a compra" volta ao formulário. Abaixo dos temas, o botão
 // "Comprar ingresso" leva ao formulário com o tema já selecionado.
 let temaSelecionadoCompra = null;
@@ -268,6 +277,8 @@ function atualizarTemasExibidos() {
     if (cartao) cartao.classList.toggle('selecionado', selecionado);
     const caixa = $(`#enquete-${t.id}`);
     if (caixa) caixa.hidden = !selecionado;
+    const dentro = $(`#dentro-evento-${t.id}`);
+    if (dentro) dentro.hidden = !selecionado;
     document.querySelectorAll(
       `input[name=tema-exposicao][value="${t.id}"], input[name=tema][value="${t.id}"]`)
       .forEach((r) => { r.checked = selecionado; });
@@ -291,7 +302,14 @@ function montarTemas() {
     `<p class="imersao">✨ ${escapar(t.imersao)}</p>` +
     `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">–</strong> ingresso(s) vendido(s)<br>` +
     `🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p>` +
-    `<div class="enquete" id="enquete-${t.id}" hidden><p class="nota">Carregando enquete...</p></div></article>`).join('');
+    `<div class="enquete" id="enquete-${t.id}" hidden><p class="nota">Carregando enquete...</p></div>` +
+    // Mesmo quadro, logo depois de "Sua voz no evento": só no tema
+    // selecionado, trocando apenas as informações de cada tema.
+    `<div class="dentro-evento" id="dentro-evento-${t.id}" hidden>` +
+    `<h4>🎭 Você dentro do evento</h4>` +
+    `<p><strong>Seu papel:</strong> ${escapar(t.dentro.papel)}.</p>` +
+    `<p>${escapar(t.dentro.vive)}</p>` +
+    `<p class="nota">🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p></div></article>`).join('');
   $('#opcoes-tema').innerHTML = TEMAS.map((t) =>
     `<label class="opcao"><input type="radio" name="tema" value="${t.id}"> ${t.icone} ${escapar(t.titulo)}</label>`).join('');
   document.querySelectorAll('input[name=tema-exposicao], input[name=tema]').forEach((r) =>
