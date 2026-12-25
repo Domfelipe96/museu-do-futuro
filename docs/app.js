@@ -252,38 +252,58 @@ function proximaSessao(tema, agora = new Date()) {
 // ---------- temas, compra e enquetes ----------
 let enquetes = []; // resultado vindo da API, com meuVoto quando logado
 let minhasVisitas = null;
-// Fluxo guiado (pedido do Felipe): selecionar o tema na compra → aparece
-// somente o card/enquete desse tema em "Temas em exposição" → votar →
-// "Continuar a compra" volta ao formulário. Sem seleção, só a orientação.
+// Fluxo guiado (pedido do Felipe): os 4 temas em exposição aparecem com
+// uma bolinha de seleção; marcar a bolinha (ou o tema no formulário)
+// seleciona o tema da compra e exibe somente a enquete dele → votar →
+// "Continuar a compra" volta ao formulário. Abaixo dos temas, o botão
+// "Comprar ingresso" leva ao formulário com o tema já selecionado.
 let temaSelecionadoCompra = null;
 
 function atualizarTemasExibidos() {
   const orientacao = $('#temas-orientacao');
   if (orientacao) orientacao.hidden = Boolean(temaSelecionadoCompra);
   TEMAS.forEach((t) => {
+    const selecionado = temaSelecionadoCompra === t.id;
     const cartao = $(`#cartao-tema-${t.id}`);
-    if (cartao) cartao.hidden = temaSelecionadoCompra !== t.id;
+    if (cartao) cartao.classList.toggle('selecionado', selecionado);
+    const caixa = $(`#enquete-${t.id}`);
+    if (caixa) caixa.hidden = !selecionado;
+    document.querySelectorAll(
+      `input[name=tema-exposicao][value="${t.id}"], input[name=tema][value="${t.id}"]`)
+      .forEach((r) => { r.checked = selecionado; });
   });
+}
+
+function selecionarTema(id) {
+  temaSelecionadoCompra = Number(id);
+  montarOpinioes(temaPorId(id));
+  atualizarTemasExibidos();
+  desenharEnquetes();
 }
 
 function montarTemas() {
   $('#grade-temas').innerHTML = TEMAS.map((t) =>
-    `<article class="cartao" id="cartao-tema-${t.id}" hidden><div class="icone">${t.icone}</div>` +
+    `<article class="cartao" id="cartao-tema-${t.id}">` +
+    `<label class="opcao selecao-tema"><input type="radio" name="tema-exposicao" value="${t.id}"> Quero comprar este tema</label>` +
+    `<div class="icone">${t.icone}</div>` +
     `<span class="categoria">${escapar(t.categoria)}</span>` +
     `<h3>${escapar(t.titulo)}</h3><p>${escapar(t.descricao)}</p>` +
     `<p class="imersao">✨ ${escapar(t.imersao)}</p>` +
     `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">–</strong> ingresso(s) vendido(s)<br>` +
     `🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p>` +
-    `<div class="enquete" id="enquete-${t.id}"><p class="nota">Carregando enquete...</p></div></article>`).join('');
+    `<div class="enquete" id="enquete-${t.id}" hidden><p class="nota">Carregando enquete...</p></div></article>`).join('');
   $('#opcoes-tema').innerHTML = TEMAS.map((t) =>
     `<label class="opcao"><input type="radio" name="tema" value="${t.id}"> ${t.icone} ${escapar(t.titulo)}</label>`).join('');
-  document.querySelectorAll('input[name=tema]').forEach((r) =>
-    r.addEventListener('change', () => {
-      temaSelecionadoCompra = Number(r.value);
-      montarOpinioes(temaPorId(r.value));
-      atualizarTemasExibidos();
-      desenharEnquetes();
-    }));
+  document.querySelectorAll('input[name=tema-exposicao], input[name=tema]').forEach((r) =>
+    r.addEventListener('change', () => selecionarTema(r.value)));
+  const btnComprar = $('#btn-temas-comprar');
+  if (btnComprar) btnComprar.addEventListener('click', () => {
+    $('#comprar').scrollIntoView({ behavior: 'smooth' });
+    const alvo = document.querySelector('input[name=tema]:checked') ||
+      document.querySelector('input[name=tema]');
+    if (alvo) alvo.focus({ preventScroll: true });
+  });
+  atualizarTemasExibidos();
 }
 
 function montarOpinioes(tema) {

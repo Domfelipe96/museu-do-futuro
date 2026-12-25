@@ -98,3 +98,9 @@ select{padding:.75rem;border-radius:10px;border:1px solid #3a4070;background:#12
 .btn-olho:hover{border-color:var(--destaque)}
 .btn-olho[aria-pressed="true"]{border-color:var(--destaque);background:#2a230f}
 .imersao{margin-top:.7rem;color:var(--destaque)!important;font-weight:600}
+
+/* temas em exposição: bolinha de seleção + botão comprar abaixo */
+.selecao-tema{font-weight:700;margin-bottom:.8rem}
+.selecao-tema input{width:1.15rem;height:1.15rem}
+.cartao.selecionado{border-color:var(--destaque);box-shadow:0 0 0 1px var(--destaque)}
+.temas-acoes{text-align:center;margin-top:1.2rem}
