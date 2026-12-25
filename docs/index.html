@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Museu do Futuro — Bilheteria</title>
+<meta name="description" content="Museu multitemático: compre seu ingresso, escolha um tema e conte o que você conhece sobre ele. Versão web remodernizada do PIM do 2º semestre de ADS.">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<header class="topo">
+  <a class="logo" href="#inicio">🏛️ Museu do Futuro</a>
+  <nav>
+    <a href="#temas">Temas</a>
+    <a href="#comprar">Comprar ingresso</a>
+    <a href="#staff">Staff</a>
+  </nav>
+</header>
+
+<main id="inicio">
+  <section class="hero">
+    <h1>Um museu, quatro mundos.</h1>
+    <p>Arte moderna, aviação, esporte e ciência no mesmo lugar. Escolha seu ingresso, escolha seu tema e conte pra gente o que você conhece sobre ele.</p>
+    <a class="botao" href="#comprar">Comprar ingresso</a>
+    <p class="nota">Versão web remodernizada do projeto integrador do 2º semestre de ADS (2023), originalmente um sistema em C no terminal.</p>
+  </section>
+
+  <section id="temas">
+    <h2>Temas em exposição</h2>
+    <div class="grade" id="grade-temas"></div>
+  </section>
+
+  <section id="comprar">
+    <h2>Comprar ingresso</h2>
+    <form id="form-compra" novalidate>
+      <label>Seu nome
+        <input id="nome" type="text" autocomplete="name" placeholder="Nome completo" required>
+      </label>
+      <fieldset>
+        <legend>Tipo de ingresso</legend>
+        <label class="opcao"><input type="radio" name="ingresso" value="1" checked> Integral — R$ 49,90</label>
+        <label class="opcao"><input type="radio" name="ingresso" value="2"> Meia-entrada — R$ 24,90</label>
+        <label class="opcao"><input type="radio" name="ingresso" value="3"> Isenta — R$ 0,00</label>
+      </fieldset>
+      <fieldset>
+        <legend>Tema da visita</legend>
+        <div id="opcoes-tema"></div>
+      </fieldset>
+      <fieldset id="bloco-opiniao" hidden>
+        <legend id="pergunta-opiniao">O que você acha e conhece sobre o tema?</legend>
+        <div id="opcoes-opiniao"></div>
+      </fieldset>
+      <p class="lgpd">🔒 Seus dados estão seguros de acordo com a LGPD (Lei nº 13.709/2018).</p>
+      <p class="erro" id="erro" role="alert" hidden></p>
+      <button class="botao" type="submit" id="btn-comprar">Finalizar compra</button>
+    </form>
+    <div id="confirmacao" class="confirmacao" hidden></div>
+  </section>
+
+  <section id="staff">
+    <h2>Área do staff</h2>
+    <p>Respostas registradas neste aparelho e estatísticas por tema — o equivalente web do antigo <code>respostas.csv</code>.</p>
+    <div id="estatisticas" class="grade"></div>
+    <div class="tabela-wrap">
+      <table>
+        <thead><tr><th>Nome</th><th>Ingresso</th><th>Tema</th><th>Opinião</th><th>Data</th></tr></thead>
+        <tbody id="lista-respostas"></tbody>
+      </table>
+    </div>
+    <p id="sem-respostas" class="nota">Nenhuma resposta ainda. Faça a primeira compra acima.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Museu do Futuro — projeto de Felipe Domiciano de Menezes. Original em C (2023) preservado neste repositório.</p>
+</footer>
+
+<script src="app.js?v=1"></script>
+</body>
+</html>
