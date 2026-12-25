@@ -47,7 +47,6 @@ const TEMAS_ANTIGOS = {
 };
 
 const INGRESSOS = { 1: 'Integral — R$ 49,90', 2: 'Meia-entrada — R$ 24,90', 3: 'Isenta — R$ 0,00' };
-const INGRESSOS_CURTO = { 1: 'Integral', 2: 'Meia-entrada', 3: 'Isenta' };
 const PRECOS = { 1: 49.9, 2: 24.9, 3: 0 };
 // Desconto exibido no resumo, fechando exato no total cobrado: a meia é
 // R$ 24,90 (preço mantido do projeto), então o abatimento é R$ 25,00.
@@ -59,14 +58,11 @@ const DESCONTO_ROTULOS = { 1: 'Desconto', 2: 'Desconto de meia-entrada', 3: 'Des
 const PAGAMENTOS = { dinheiro: 'Dinheiro', debito: 'Débito', credito: 'Crédito', pix: 'PIX', isento: 'Isento' };
 const rotuloPagamento = (r) =>
   PAGAMENTOS[r.formaPagamento] || (Number(r.ingresso) === 3 ? 'Isento' : 'Não informado');
-const chavePagamento = (r) =>
-  PAGAMENTOS[r.formaPagamento] ? r.formaPagamento : (Number(r.ingresso) === 3 ? 'isento' : 'nao-informado');
 const formatarReais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
 const API = 'https://museu-do-futuro-backend.onrender.com';
 const CHAVES = {
   token: 'museu-futuro-token',
-  perfil: 'museu-futuro-perfil',
   nome: 'museu-futuro-nome',
   email: 'museu-futuro-email',
 };
@@ -89,14 +85,15 @@ const iconeTemaRegistro = (r) => {
 // ---------- sessão ----------
 const sessao = () => ({
   token: localStorage.getItem(CHAVES.token) || '',
-  perfil: localStorage.getItem(CHAVES.perfil) || '',
   nome: localStorage.getItem(CHAVES.nome) || '',
   email: localStorage.getItem(CHAVES.email) || '',
 });
 function salvarSessao(dados) {
   const cliente = dados.cliente || {};
   localStorage.setItem(CHAVES.token, dados.token || '');
-  localStorage.setItem(CHAVES.perfil, dados.perfil || cliente.perfil || 'cliente');
+  // Site público é só do cliente: nenhum papel de gestor é guardado aqui.
+  // O acesso de gestor existe somente no espaço museu-do-futuro.
+  localStorage.removeItem('museu-futuro-perfil');
   localStorage.setItem(CHAVES.nome, cliente.nome || '');
   localStorage.setItem(CHAVES.email, cliente.email || '');
 }
@@ -231,7 +228,6 @@ function desenharEnquete(enquete) {
 
 function desenharEnquetes() {
   enquetes.forEach(desenharEnquete);
-  desenharStaffEnquetes();
   atualizarEstatisticasPerfil();
 }
 
@@ -286,19 +282,6 @@ async function votar(tema, opcao, caixa) {
   }
 }
 
-function desenharStaffEnquetes() {
-  const totalVotos = $('#dash-votos');
-  if (totalVotos) totalVotos.textContent = enquetes.reduce((soma, e) => soma + e.totalVotos, 0);
-  const caixa = $('#staff-enquetes');
-  if (!caixa) return;
-  caixa.innerHTML = enquetes.map((e) =>
-    `<article class="cartao"><h3>${escapar(e.temaNome)}</h3>` +
-    `<p>${escapar(e.pergunta)}</p>` +
-    e.opcoes.map((o) =>
-      `<p class="staff-enquete-opcao">${escapar(o.texto)}: <strong>${o.votos} voto(s)</strong></p>`).join('') +
-    `<p class="nota">Total: ${e.totalVotos} voto(s)</p></article>`).join('');
-}
-
 // ---------- conta ----------
 let modoConta = 'entrar'; // entrar | cadastrar | recuperar
 
@@ -330,7 +313,6 @@ function definirModoConta(modo) {
 
 // ---------- tela de perfil (estilo Football Predict) ----------
 let perfilAberto = false;
-let dashboardAberto = false;
 
 function iniciais(nome) {
   const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
@@ -353,57 +335,37 @@ function mostrarPerfil() {
   const s = sessao();
   if (!s.token) return;
   perfilAberto = true;
-  dashboardAberto = false;
   document.querySelectorAll('main > section').forEach((secao) => {
     secao.hidden = secao.id !== 'perfil';
   });
   $('#perfil-avatar').textContent = iniciais(s.nome);
   $('#perfil-nome').textContent = s.nome || 'Meu perfil';
   $('#perfil-email').textContent = s.email;
-  $('#perfil-selo').textContent = s.perfil === 'gestor' ? '⭐ Staff / Gestor' : 'Cliente';
+  $('#perfil-selo').textContent = 'Cliente';
   atualizarEstatisticasPerfil();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function fecharPerfil(destino) {
   perfilAberto = false;
-  dashboardAberto = false;
   const s = sessao();
   document.querySelectorAll('main > section').forEach((secao) => {
-    if (secao.id === 'perfil' || secao.id === 'staff') secao.hidden = true;
+    if (secao.id === 'perfil') secao.hidden = true;
     else if (secao.id === 'conta') secao.hidden = Boolean(s.token);
     else secao.hidden = false;
   });
   if (destino) $(destino).scrollIntoView({ behavior: 'smooth' });
 }
 
-// Dashboard é a tela inicial do acesso de gestor (padrão Leaf Tech):
-// entra logado como gestor, cai direto nele.
-function mostrarDashboard() {
-  const s = sessao();
-  if (!s.token || s.perfil !== 'gestor') return;
-  dashboardAberto = true;
-  perfilAberto = false;
-  document.querySelectorAll('main > section').forEach((secao) => {
-    secao.hidden = secao.id !== 'staff';
-  });
-  carregarStaff();
-  desenharStaffEnquetes();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
 function atualizarConta() {
   const s = sessao();
   const logado = Boolean(s.token);
-  const gestor = logado && s.perfil === 'gestor';
   $('#link-conta').textContent = logado ? (s.nome.split(' ')[0] || 'Meu perfil') : 'Entrar';
-  $('#link-staff').hidden = !gestor;
   const aviso = $('#aviso-login-compra');
   if (aviso) aviso.hidden = logado;
-  if (!perfilAberto && !dashboardAberto) fecharPerfil();
+  if (!perfilAberto) fecharPerfil();
   if (logado) {
     carregarMinhas();
-    if (gestor) carregarStaff();
   } else {
     minhasVisitas = null;
   }
@@ -419,14 +381,8 @@ $('#link-conta').addEventListener('click', (ev) => {
 });
 $('#btn-voltar-perfil').addEventListener('click', () => fecharPerfil('#inicio'));
 $('#btn-perfil-comprar').addEventListener('click', () => fecharPerfil('#comprar'));
-$('#btn-voltar-dashboard').addEventListener('click', () => fecharPerfil('#inicio'));
-$('#btn-dashboard-perfil').addEventListener('click', () => mostrarPerfil());
-$('#link-staff').addEventListener('click', (ev) => {
-  ev.preventDefault();
-  mostrarDashboard();
-});
 document.querySelectorAll('nav a[href="#temas"], nav a[href="#comprar"], .logo')
-  .forEach((a) => a.addEventListener('click', () => { if (perfilAberto || dashboardAberto) fecharPerfil(); }));
+  .forEach((a) => a.addEventListener('click', () => { if (perfilAberto) fecharPerfil(); }));
 
 $('#alternar-conta').addEventListener('click', (ev) => {
   ev.preventDefault();
@@ -441,13 +397,11 @@ function sairDaConta() {
   $('#confirmacao').hidden = true;
   definirModoConta('entrar');
   perfilAberto = false;
-  dashboardAberto = false;
   atualizarConta();
   carregarEnquetes();
   $('#conta').scrollIntoView({ behavior: 'smooth' });
 }
 $('#btn-sair').addEventListener('click', sairDaConta);
-$('#btn-sair-dashboard').addEventListener('click', sairDaConta);
 
 $('#form-conta').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -477,8 +431,7 @@ $('#form-conta').addEventListener('submit', async (ev) => {
       salvarSessao(dados);
       atualizarConta();
       carregarEnquetes();
-      if (sessao().perfil === 'gestor') mostrarDashboard();
-      else mostrarPerfil();
+      mostrarPerfil();
     }
   } catch (e) {
     mostrarErroConta(e.message);
@@ -532,7 +485,7 @@ $('#form-redefinir').addEventListener('submit', async (ev) => {
   }
 });
 
-// ---------- minhas visitas e staff ----------
+// ---------- minhas visitas ----------
 async function carregarMinhas() {
   const corpo = $('#lista-minhas');
   corpo.innerHTML = '<tr><td colspan="4">Carregando suas visitas...</td></tr>';
@@ -547,69 +500,8 @@ async function carregarMinhas() {
       : '<tr><td colspan="4">Nenhuma visita ainda. Faça sua primeira compra na bilheteria.</td></tr>';
     atualizarEstatisticasPerfil();
   } catch (e) {
-    if (e.status === 401) { limparSessao(); perfilAberto = false; dashboardAberto = false; atualizarConta(); return; }
+    if (e.status === 401) { limparSessao(); perfilAberto = false; atualizarConta(); return; }
     corpo.innerHTML = '<tr><td colspan="4">Não foi possível carregar agora. Recarregue a página.</td></tr>';
-  }
-}
-
-// Gráfico de barras em CSS puro: linhas {rotulo, quantidade, receita}.
-function desenharGrafico(caixa, linhas) {
-  const maior = Math.max(1, ...linhas.map((l) => l.quantidade));
-  caixa.innerHTML = linhas.map((l) =>
-    `<div class="grafico-linha"><span class="grafico-rotulo">${escapar(l.rotulo)}</span>` +
-    `<span class="grafico-barra"><span style="width:${Math.round((l.quantidade / maior) * 100)}%"></span></span>` +
-    `<span class="grafico-valor">${l.quantidade} · ${formatarReais(l.receita)}</span></div>`).join('');
-}
-
-function desenharDashboard(lista) {
-  const receita = lista.reduce((soma, r) => soma + (PRECOS[r.ingresso] || 0), 0);
-  $('#dash-total-ingressos').textContent = lista.length;
-  $('#dash-receita').textContent = formatarReais(receita);
-  $('#dash-ticket-medio').textContent = formatarReais(lista.length ? receita / lista.length : 0);
-  desenharStaffEnquetes();
-
-  desenharGrafico($('#grafico-ingressos'), [1, 2, 3].map((id) => {
-    const doTipo = lista.filter((r) => Number(r.ingresso) === id);
-    return { rotulo: INGRESSOS_CURTO[id], quantidade: doTipo.length,
-             receita: doTipo.length * PRECOS[id] };
-  }));
-
-  const ordemPagamentos = ['dinheiro', 'debito', 'credito', 'pix', 'isento', 'nao-informado'];
-  desenharGrafico($('#grafico-pagamentos'), ordemPagamentos.map((chave) => {
-    const doPagamento = lista.filter((r) => chavePagamento(r) === chave);
-    return { rotulo: PAGAMENTOS[chave] || 'Não informado', quantidade: doPagamento.length,
-             receita: doPagamento.reduce((soma, r) => soma + (PRECOS[r.ingresso] || 0), 0) };
-  }));
-
-  const antigas = lista.filter((r) => !r.temaNome);
-  const linhasTemas = TEMAS.map((t) => {
-    const doTema = lista.filter((r) => r.temaNome === t.titulo);
-    return { rotulo: `${t.icone} ${t.titulo}`, quantidade: doTema.length,
-             receita: doTema.reduce((soma, r) => soma + (PRECOS[r.ingresso] || 0), 0) };
-  });
-  if (antigas.length) {
-    linhasTemas.push({ rotulo: '🏛️ Temas originais do PIM (2023)', quantidade: antigas.length,
-      receita: antigas.reduce((soma, r) => soma + (PRECOS[r.ingresso] || 0), 0) });
-  }
-  desenharGrafico($('#grafico-temas'), linhasTemas);
-
-  $('#sem-respostas').hidden = lista.length > 0;
-  $('#lista-respostas').innerHTML = lista.map((r) =>
-    `<tr><td>${escapar(formatarData(r))}</td><td>${escapar(r.nome)}</td>` +
-    `<td>${iconeTemaRegistro(r)}${escapar(nomeTemaRegistro(r))}</td>` +
-    `<td>${escapar(INGRESSOS_CURTO[r.ingresso] || r.ingresso)}</td>` +
-    `<td>${escapar(rotuloPagamento(r))}</td>` +
-    `<td>${formatarReais(PRECOS[r.ingresso] || 0)}</td></tr>`).join('');
-}
-
-async function carregarStaff() {
-  try {
-    const lista = await api('/api/respostas', { autenticado: true });
-    desenharDashboard(lista);
-  } catch (e) {
-    if (e.status === 401) { limparSessao(); perfilAberto = false; dashboardAberto = false; atualizarConta(); return; }
-    $('#sem-respostas').hidden = false;
-    $('#sem-respostas').textContent = 'Não foi possível carregar as vendas agora. Recarregue a página.';
   }
 }
 
@@ -689,9 +581,8 @@ $('#form-compra').addEventListener('submit', async (ev) => {
     desenharEnquetes();
     carregarMinhas();
     carregarVendidos();
-    if (sessao().perfil === 'gestor') carregarStaff();
   } catch (e) {
-    if (e.status === 401) { limparSessao(); perfilAberto = false; dashboardAberto = false; atualizarConta(); }
+    if (e.status === 401) { limparSessao(); perfilAberto = false; atualizarConta(); }
     falhar(e.message);
   } finally {
     btn.disabled = false;
@@ -706,5 +597,4 @@ atualizarConta();
 carregarEnquetes();
 carregarVendidos();
 if (tokenReset && emailReset) $('#conta').scrollIntoView();
-else if (location.hash === '#staff') mostrarDashboard();
 else if (location.hash === '#perfil' && sessao().token) mostrarPerfil();

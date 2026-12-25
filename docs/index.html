@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Museu do Futuro — Bilheteria</title>
 <meta name="description" content="Museu de esportes e artes: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo. Compre seu ingresso, vote nas enquetes e conte o que você conhece sobre cada tema.">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
 <header class="topo">
@@ -14,7 +14,6 @@
     <a href="#temas">Temas e enquetes</a>
     <a href="#comprar">Comprar ingresso</a>
     <a href="#conta" id="link-conta">Entrar</a>
-    <a href="#staff" id="link-staff" hidden>Dashboard</a>
   </nav>
 </header>
 
@@ -135,43 +134,12 @@
     </div>
   </section>
 
-  <section id="staff" hidden>
-    <button class="botao-secundario" id="btn-voltar-dashboard" type="button">← Voltar ao site</button>
-    <h2>📊 Dashboard do gestor</h2>
-    <p>Resumo das vendas da bilheteria — ingressos, receita, formas de pagamento e enquetes, no padrão do dashboard da Leaf Tech.</p>
-    <div class="grade estatisticas-perfil">
-      <article class="cartao"><h3 id="dash-total-ingressos">–</h3><p>Total de ingressos</p></article>
-      <article class="cartao"><h3 id="dash-receita">–</h3><p>Receita total</p></article>
-      <article class="cartao"><h3 id="dash-ticket-medio">–</h3><p>Ticket médio</p></article>
-      <article class="cartao"><h3 id="dash-votos">–</h3><p>Votos nas enquetes</p></article>
-    </div>
-    <h3>Ingressos por tipo</h3>
-    <div id="grafico-ingressos" class="grafico"></div>
-    <h3>Formas de pagamento</h3>
-    <div id="grafico-pagamentos" class="grafico"></div>
-    <h3>Visitas por tema</h3>
-    <div id="grafico-temas" class="grafico"></div>
-    <h3>Enquetes por tema</h3>
-    <div id="staff-enquetes" class="grade"></div>
-    <h3>Vendas recentes</h3>
-    <div class="tabela-wrap">
-      <table>
-        <thead><tr><th>Data</th><th>Cliente</th><th>Tema</th><th>Ingresso</th><th>Pagamento</th><th>Valor</th></tr></thead>
-        <tbody id="lista-respostas"></tbody>
-      </table>
-    </div>
-    <p id="sem-respostas" class="nota">Nenhuma venda ainda.</p>
-    <div class="perfil-acoes">
-      <button class="botao" id="btn-dashboard-perfil" type="button">Meu perfil</button>
-      <button class="botao-secundario" id="btn-sair-dashboard" type="button">Sair da conta</button>
-    </div>
-  </section>
 </main>
 
 <footer>
   <p>Museu do Futuro — projeto de Felipe Domiciano de Menezes. Original em C (2023) preservado neste repositório.</p>
 </footer>
 
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
