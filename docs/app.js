@@ -267,8 +267,19 @@ let minhasVisitas = null;
 // bloco "Você dentro do evento" no mesmo quadro → votar →
 // "Continuar a compra" volta ao formulário, que só mostra o tema
 // escolhido em resumo somente leitura. Abaixo dos temas, o botão
-// "Comprar ingresso" leva ao formulário.
+// "Comprar ingresso" leva ao formulário. Votação obrigatória
+// (decisão do Felipe, 26/12/2026): finalizar exige voto registrado
+// na enquete do tema escolhido; trocar o tema exige voto no novo.
 let temaSelecionadoCompra = null;
+let votandoTema = null;
+
+function enqueteDoTema(tema) {
+  return enquetes.find((e) => e.tema === Number(tema)) || null;
+}
+function votouNoTema(tema) {
+  const enquete = enqueteDoTema(tema);
+  return Boolean(enquete && enquete.meuVoto);
+}
 
 function atualizarTemasExibidos() {
   const orientacao = $('#temas-orientacao');
@@ -299,6 +310,14 @@ function atualizarResumoTema() {
   }
   const trocar = $('#trocar-tema-wrap');
   if (trocar) trocar.hidden = !tema;
+  const notaVoto = $('#nota-voto-obrigatorio');
+  if (notaVoto) {
+    notaVoto.innerHTML = !tema
+      ? 'Para concluir a compra, é obrigatório votar na enquete “Sua voz no evento” do tema escolhido em Temas em exposição.'
+      : votouNoTema(tema.id)
+        ? '🗳️ Voto registrado na enquete deste tema ✔ — requisito para concluir a compra cumprido. Você pode trocar o voto em Temas em exposição.'
+        : `🗳️ <strong>Votação obrigatória:</strong> vote na enquete “Sua voz no evento” de ${escapar(tema.titulo)} em <a href="#temas">Temas em exposição</a> para poder concluir a compra.`;
+  }
 }
 
 function selecionarTema(id) {
@@ -372,10 +391,10 @@ function desenharEnquete(enquete) {
   const rodape = !liberada
     ? `🔒 ${enquete.totalVotos} voto(s) · marque a bolinha deste tema aqui em “Temas em exposição” para liberar sua voz no evento${jaVotou ? ' e trocar seu voto' : ''}`
     : !logado
-      ? `${enquete.totalVotos} voto(s) · tema selecionado ✔ · <a href="#conta">entre na sua conta</a> para votar`
+      ? `${enquete.totalVotos} voto(s) · tema selecionado ✔ · <a href="#conta">entre na sua conta</a> para votar — o voto é obrigatório para concluir a compra`
       : jaVotou
-        ? `${enquete.totalVotos} voto(s) · toque em outra opção para trocar seu voto`
-        : `${enquete.totalVotos} voto(s) · toque numa opção para votar`;
+        ? `${enquete.totalVotos} voto(s) · voto registrado ✔ requisito da compra cumprido · toque em outra opção para trocar seu voto`
+        : `${enquete.totalVotos} voto(s) · <strong>votação obrigatória para concluir a compra</strong> · toque numa opção para votar`;
   // Sequência do fluxo: já votou (agora ou antes) → botão para seguir à compra.
   const continuar = jaVotou && liberada
     ? '<button type="button" class="botao continuar-compra">Continuar a compra →</button>'
@@ -396,6 +415,7 @@ function desenharEnquete(enquete) {
 
 function desenharEnquetes() {
   enquetes.forEach(desenharEnquete);
+  atualizarResumoTema();
   atualizarEstatisticasPerfil();
 }
 
@@ -433,6 +453,7 @@ async function votar(tema, opcao, caixa) {
   }
   const botoes = caixa.querySelectorAll('.enquete-opcao');
   const erro = caixa.querySelector('.erro');
+  votandoTema = tema;
   botoes.forEach((b) => { b.disabled = true; });
   erro.hidden = true;
   try {
@@ -447,6 +468,8 @@ async function votar(tema, opcao, caixa) {
     botoes.forEach((b) => { b.disabled = false; });
     erro.textContent = e.message;
     erro.hidden = false;
+  } finally {
+    votandoTema = null;
   }
 }
 
@@ -877,6 +900,23 @@ $('#form-compra').addEventListener('submit', async (ev) => {
   if (!tema) {
     falhar('Escolha o tema da visita em Temas em exposição, marcando a bolinha do tema.');
     $('#temas').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  // Votação obrigatória: sem voto registrado no tema escolhido não
+  // finaliza. Se as enquetes ainda não carregaram, confere de novo na
+  // API antes de barrar — quem já votou antes cumpre o requisito.
+  if (!votouNoTema(tema) && votandoTema !== tema) {
+    if (!enqueteDoTema(tema)) await carregarEnquetes();
+  }
+  if (!votouNoTema(tema)) {
+    const t = temaPorId(tema);
+    falhar(votandoTema === tema
+      ? 'Seu voto ainda está sendo registrado. Aguarde um instante e finalize de novo.'
+      : `Votação obrigatória: vote na enquete “Sua voz no evento” de ${t.titulo} em Temas em exposição para concluir a compra.`);
+    const cartao = $(`#cartao-tema-${tema}`);
+    (cartao || $('#temas')).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const primeiraOpcao = document.querySelector(`#enquete-${tema} .enquete-opcao:not(:disabled)`);
+    if (primeiraOpcao) primeiraOpcao.focus({ preventScroll: true });
     return;
   }
   if (!opiniao) return falhar('Responda o que você acha e conhece sobre o tema.');

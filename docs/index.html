@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Museu do Futuro — Bilheteria</title>
 <meta name="description" content="O Museu do Futuro apresenta temas da atualidade de forma futurista, em um processo de imersão para você se sentir literalmente dentro do evento — muito mais do que visitante ou telespectador, um integrante dele. Temas: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo.">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body class="deslogado">
 <header class="topo">
@@ -35,7 +35,7 @@
 
   <section id="temas" hidden>
     <h2>Temas em exposição</h2>
-    <p class="nota" id="temas-orientacao">Este é o campo do tema da visita: marque a bolinha do tema que você deseja comprar — a enquete “Sua voz no evento” aparece aqui mesmo, somente a do tema escolhido.</p>
+    <p class="nota" id="temas-orientacao">Este é o campo do tema da visita: marque a bolinha do tema que você deseja comprar — a enquete “Sua voz no evento” aparece aqui mesmo, somente a do tema escolhido. <strong>Votar nela é obrigatório para concluir a compra.</strong></p>
     <div class="grade" id="grade-temas"></div>
     <p class="temas-acoes"><button type="button" class="botao" id="btn-temas-comprar">Comprar ingresso</button></p>
   </section>
@@ -99,6 +99,7 @@
       <fieldset>
         <legend>Tema da visita</legend>
         <p class="tema-escolhido" id="tema-escolhido">Nenhum tema escolhido ainda — marque a bolinha do tema em <a href="#temas">Temas em exposição</a>.</p>
+        <p class="nota" id="nota-voto-obrigatorio">Para concluir a compra, é obrigatório votar na enquete “Sua voz no evento” do tema escolhido em Temas em exposição.</p>
         <p class="nota" id="trocar-tema-wrap" hidden><a href="#temas" id="trocar-tema">Trocar o tema em Temas em exposição</a></p>
       </fieldset>
       <fieldset id="bloco-opiniao" hidden>
@@ -200,6 +201,6 @@
   <p>Museu do Futuro — projeto de Felipe Domiciano de Menezes. Original em C (2023) preservado neste repositório.</p>
 </footer>
 
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
