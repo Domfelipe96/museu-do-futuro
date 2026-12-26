@@ -266,8 +266,7 @@ let minhasVisitas = null;
 // campo e condicionada à escolha, somente a enquete dele, seguida do
 // bloco "Você dentro do evento" no mesmo quadro → votar →
 // "Continuar a compra" volta ao formulário, que só mostra o tema
-// escolhido em resumo somente leitura. Abaixo dos temas, o botão
-// "Comprar ingresso" leva ao formulário. Votação obrigatória
+// escolhido em resumo somente leitura. Votação obrigatória
 // (decisão do Felipe, 26/12/2026): finalizar exige voto registrado
 // na enquete do tema escolhido; trocar o tema exige voto no novo.
 let temaSelecionadoCompra = null;
@@ -347,21 +346,6 @@ function montarTemas() {
     `<p class="nota">🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p></div></article>`).join('');
   document.querySelectorAll('input[name=tema-exposicao]').forEach((r) =>
     r.addEventListener('change', () => selecionarTema(r.value)));
-  const btnComprar = $('#btn-temas-comprar');
-  if (btnComprar) btnComprar.addEventListener('click', () => {
-    if (!temaSelecionadoCompra) {
-      // Sem escolha, orienta no próprio campo do tema da visita.
-      const orientacao = $('#temas-orientacao');
-      if (orientacao) { orientacao.hidden = false; orientacao.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-      const primeira = document.querySelector('input[name=tema-exposicao]');
-      if (primeira) primeira.focus({ preventScroll: true });
-      return;
-    }
-    $('#comprar').scrollIntoView({ behavior: 'smooth' });
-    const alvo = document.querySelector('input[name=ingresso]:checked') ||
-      document.querySelector('input[name=ingresso]');
-    if (alvo) alvo.focus({ preventScroll: true });
-  });
   atualizarTemasExibidos();
 }
 

@@ -99,11 +99,10 @@ select{padding:.75rem;border-radius:10px;border:1px solid #3a4070;background:#12
 .btn-olho[aria-pressed="true"]{border-color:var(--destaque);background:#2a230f}
 .imersao{margin-top:.7rem;color:var(--destaque)!important;font-weight:600}
 
-/* temas em exposição: bolinha de seleção + botão comprar abaixo */
+/* temas em exposição: bolinha de seleção do tema da visita */
 .selecao-tema{font-weight:700;margin-bottom:.8rem}
 .selecao-tema input{width:1.15rem;height:1.15rem}
 .cartao.selecionado{border-color:var(--destaque);box-shadow:0 0 0 1px var(--destaque)}
-.temas-acoes{text-align:center;margin-top:1.2rem}
 
 /* "Você dentro do evento": mesmo quadro, depois de "Sua voz no evento" */
 .dentro-evento{margin-top:1rem;border-top:1px solid #2a2f5c;padding-top:.9rem;display:grid;gap:.5rem}
