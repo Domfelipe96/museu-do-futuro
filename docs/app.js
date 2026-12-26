@@ -260,12 +260,14 @@ function proximaSessao(tema, agora = new Date()) {
 // ---------- temas, compra e enquetes ----------
 let enquetes = []; // resultado vindo da API, com meuVoto quando logado
 let minhasVisitas = null;
-// Fluxo guiado (pedido do Felipe): os 4 temas em exposição aparecem com
-// uma bolinha de seleção; marcar a bolinha (ou o tema no formulário)
-// seleciona o tema da compra e exibe somente a enquete dele, seguida do
+// Fluxo guiado (pedido do Felipe): o campo "Tema da visita" mora em
+// "Temas em exposição" — as bolinhas dos 4 temas são a escolha, sem
+// seletor duplicado no formulário. Marcar a bolinha exibe, nesse mesmo
+// campo e condicionada à escolha, somente a enquete dele, seguida do
 // bloco "Você dentro do evento" no mesmo quadro → votar →
-// "Continuar a compra" volta ao formulário. Abaixo dos temas, o botão
-// "Comprar ingresso" leva ao formulário com o tema já selecionado.
+// "Continuar a compra" volta ao formulário, que só mostra o tema
+// escolhido em resumo somente leitura. Abaixo dos temas, o botão
+// "Comprar ingresso" leva ao formulário.
 let temaSelecionadoCompra = null;
 
 function atualizarTemasExibidos() {
@@ -279,10 +281,24 @@ function atualizarTemasExibidos() {
     if (caixa) caixa.hidden = !selecionado;
     const dentro = $(`#dentro-evento-${t.id}`);
     if (dentro) dentro.hidden = !selecionado;
-    document.querySelectorAll(
-      `input[name=tema-exposicao][value="${t.id}"], input[name=tema][value="${t.id}"]`)
+    document.querySelectorAll(`input[name=tema-exposicao][value="${t.id}"]`)
       .forEach((r) => { r.checked = selecionado; });
   });
+  atualizarResumoTema();
+}
+
+// Formulário sem seletor duplicado: só o tema escolhido, somente leitura.
+function atualizarResumoTema() {
+  const resumo = $('#tema-escolhido');
+  if (!resumo) return;
+  const tema = temaSelecionadoCompra ? temaPorId(temaSelecionadoCompra) : null;
+  if (tema) {
+    resumo.innerHTML = `Tema da visita: <strong>${tema.icone} ${escapar(tema.titulo)}</strong>`;
+  } else {
+    resumo.innerHTML = 'Nenhum tema escolhido ainda — marque a bolinha do tema em <a href="#temas">Temas em exposição</a>.';
+  }
+  const trocar = $('#trocar-tema-wrap');
+  if (trocar) trocar.hidden = !tema;
 }
 
 function selecionarTema(id) {
@@ -295,7 +311,7 @@ function selecionarTema(id) {
 function montarTemas() {
   $('#grade-temas').innerHTML = TEMAS.map((t) =>
     `<article class="cartao" id="cartao-tema-${t.id}">` +
-    `<label class="opcao selecao-tema"><input type="radio" name="tema-exposicao" value="${t.id}"> Quero comprar este tema</label>` +
+    `<label class="opcao selecao-tema"><input type="radio" name="tema-exposicao" value="${t.id}"> Tema da visita — quero comprar este tema</label>` +
     `<div class="icone">${t.icone}</div>` +
     `<span class="categoria">${escapar(t.categoria)}</span>` +
     `<h3>${escapar(t.titulo)}</h3><p>${escapar(t.descricao)}</p>` +
@@ -310,15 +326,21 @@ function montarTemas() {
     `<p><strong>Seu papel:</strong> ${escapar(t.dentro.papel)}.</p>` +
     `<p>${escapar(t.dentro.vive)}</p>` +
     `<p class="nota">🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p></div></article>`).join('');
-  $('#opcoes-tema').innerHTML = TEMAS.map((t) =>
-    `<label class="opcao"><input type="radio" name="tema" value="${t.id}"> ${t.icone} ${escapar(t.titulo)}</label>`).join('');
-  document.querySelectorAll('input[name=tema-exposicao], input[name=tema]').forEach((r) =>
+  document.querySelectorAll('input[name=tema-exposicao]').forEach((r) =>
     r.addEventListener('change', () => selecionarTema(r.value)));
   const btnComprar = $('#btn-temas-comprar');
   if (btnComprar) btnComprar.addEventListener('click', () => {
+    if (!temaSelecionadoCompra) {
+      // Sem escolha, orienta no próprio campo do tema da visita.
+      const orientacao = $('#temas-orientacao');
+      if (orientacao) { orientacao.hidden = false; orientacao.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      const primeira = document.querySelector('input[name=tema-exposicao]');
+      if (primeira) primeira.focus({ preventScroll: true });
+      return;
+    }
     $('#comprar').scrollIntoView({ behavior: 'smooth' });
-    const alvo = document.querySelector('input[name=tema]:checked') ||
-      document.querySelector('input[name=tema]');
+    const alvo = document.querySelector('input[name=ingresso]:checked') ||
+      document.querySelector('input[name=ingresso]');
     if (alvo) alvo.focus({ preventScroll: true });
   });
   atualizarTemasExibidos();
@@ -348,7 +370,7 @@ function desenharEnquete(enquete) {
       `<span class="enquete-texto">${minha ? '✔ ' : ''}${escapar(o.texto)}</span>${resultado}</button>`;
   }).join('');
   const rodape = !liberada
-    ? `🔒 ${enquete.totalVotos} voto(s) · selecione este tema no ingresso, em “Comprar ingresso”, para liberar sua voz no evento${jaVotou ? ' e trocar seu voto' : ''}`
+    ? `🔒 ${enquete.totalVotos} voto(s) · marque a bolinha deste tema aqui em “Temas em exposição” para liberar sua voz no evento${jaVotou ? ' e trocar seu voto' : ''}`
     : !logado
       ? `${enquete.totalVotos} voto(s) · tema selecionado ✔ · <a href="#conta">entre na sua conta</a> para votar`
       : jaVotou
@@ -401,7 +423,7 @@ async function carregarEnquetes() {
 
 async function votar(tema, opcao, caixa) {
   if (temaSelecionadoCompra !== tema) {
-    $('#comprar').scrollIntoView({ behavior: 'smooth' });
+    $('#temas').scrollIntoView({ behavior: 'smooth' });
     return;
   }
   if (!sessao().token) {
@@ -841,7 +863,7 @@ document.querySelectorAll('input[name=pagamento]').forEach((r) =>
 $('#form-compra').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const ingresso = document.querySelector('input[name=ingresso]:checked')?.value;
-  const tema = document.querySelector('input[name=tema]:checked')?.value;
+  const tema = temaSelecionadoCompra;
   const opiniao = document.querySelector('input[name=opiniao]:checked')?.value;
   const pagamento = document.querySelector('input[name=pagamento]:checked')?.value;
   const erro = $('#erro');
@@ -852,7 +874,11 @@ $('#form-compra').addEventListener('submit', async (ev) => {
     $('#conta').scrollIntoView({ behavior: 'smooth' });
     return;
   }
-  if (!tema) return falhar('Escolha o tema da visita.');
+  if (!tema) {
+    falhar('Escolha o tema da visita em Temas em exposição, marcando a bolinha do tema.');
+    $('#temas').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
   if (!opiniao) return falhar('Responda o que você acha e conhece sobre o tema.');
   if (ingresso !== '3' && !pagamento) return falhar('Escolha a forma de pagamento.');
   const docTipoCompra = $('#compra-doc-tipo').value;

@@ -110,3 +110,4 @@ select{padding:.75rem;border-radius:10px;border:1px solid #3a4070;background:#12
 .dentro-evento h4{margin:0;font-size:.98rem;color:var(--destaque)}
 .dentro-evento p{margin:0}
 .dentro-evento strong{color:var(--texto)}
+.tema-escolhido{margin:.2rem 0;font-size:1rem}
