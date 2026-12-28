@@ -80,7 +80,8 @@ code{background:#12152f;padding:.1rem .35rem;border-radius:6px}
 .cnpj{margin-top:10px;font-size:16px;color:#333}
 
 /* tela inicial deslogada minimalista: só entrada + login/cadastro */
-body.deslogado main{max-width:640px}
+body.deslogado main{max-width:960px}
+body.deslogado #conta{max-width:640px;margin-left:auto;margin-right:auto}
 body.deslogado .hero{padding:2.2rem 1rem .5rem}
 body.deslogado #conta{margin-top:1rem}
 body.deslogado #conta h2{text-align:center;border:0;padding:0}
@@ -110,3 +111,13 @@ select{padding:.75rem;border-radius:10px;border:1px solid #3a4070;background:#12
 .dentro-evento p{margin:0}
 .dentro-evento strong{color:var(--texto)}
 .tema-escolhido{margin:.2rem 0;font-size:1rem}
+
+/* confiança para divulgação: faixa de demonstração, vitrine e privacidade */
+.faixa-demo{background:#2a230f;border:1px solid var(--destaque);color:#ffe9a8;border-radius:12px;padding:.8rem 1rem;font-weight:700;text-align:center;margin:1rem auto}
+form .faixa-demo,fieldset .faixa-demo{margin:0}
+.hero .faixa-demo{max-width:620px}
+.privacidade p{color:var(--suave)}
+.privacidade strong{color:var(--texto)}
+footer a{color:var(--destaque2)}
+.preco-vitrine{margin-top:.8rem;color:var(--texto)!important;line-height:1.7}
+.cta-vitrine{margin-top:.9rem}

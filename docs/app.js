@@ -77,7 +77,7 @@ const normalizarDoc = (tipo, numero) => (tipo === 'cpf' || tipo === 'cnh')
   ? String(numero || '').replace(/\D/g, '')
   : String(numero || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 function documentoValido(tipo, numeroBruto) {
-  if (!tipo && !String(numeroBruto || '').trim()) return true; // opcional
+  if (!String(numeroBruto || '').trim()) return true; // opcional: em branco sempre funciona
   if (!ROTULOS_DOCUMENTO[tipo]) return false;
   const n = normalizarDoc(tipo, numeroBruto);
   if (tipo === 'cpf') {
@@ -177,7 +177,7 @@ function preencherDocumento() {
   const nota = $('#nota-documento-compra');
   if (nota) nota.textContent = meuDocumento
     ? 'Pré-preenchido do seu cadastro. Confira antes de finalizar; ele sai no seu ingresso em PDF.'
-    : 'Opcional: informe para sair no seu ingresso em PDF e ficar salvo no cadastro.';
+    : 'Opcional: pode deixar em branco, ou usar um documento fictício de teste para sair no PDF. Não precisa ser o seu documento real.';
 }
 
 // Conta já logada ao abrir a página: busca o documento do dono.
@@ -200,6 +200,9 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function acordarServidor(aoEsperar) {
   if (Date.now() < servidorAcordadoAte) return;
+  // Avisa já no início: login/cadastro/recuperação mostram a espera
+  // enquanto o Render gratuito acorda, sem repetir nenhum POST.
+  if (aoEsperar) aoEsperar();
   for (let tentativa = 1; tentativa <= 8; tentativa++) {
     try {
       const ctrl = new AbortController();
@@ -270,6 +273,7 @@ let minhasVisitas = null;
 // (decisão do Felipe, 26/12/2026): finalizar exige voto registrado
 // na enquete do tema escolhido; trocar o tema exige voto no novo.
 let temaSelecionadoCompra = null;
+let vendidosPorTema = {};
 let votandoTema = null;
 
 function enqueteDoTema(tema) {
@@ -282,7 +286,13 @@ function votouNoTema(tema) {
 
 function atualizarTemasExibidos() {
   const orientacao = $('#temas-orientacao');
-  if (orientacao) orientacao.hidden = Boolean(temaSelecionadoCompra);
+  if (orientacao) {
+    const logado = Boolean(sessao().token);
+    orientacao.hidden = logado && Boolean(temaSelecionadoCompra);
+    orientacao.innerHTML = logado
+      ? 'Este é o campo do tema da visita: marque a bolinha do tema que você deseja comprar — a enquete “Sua voz no evento” aparece aqui mesmo, somente a do tema escolhido. <strong>Votar nela é obrigatório para concluir a compra.</strong>'
+      : 'Vitrine da exposição: veja os temas, preços e a próxima sessão fictícia sem precisar de conta. Para votar na enquete e comprar o ingresso fictício, <a href="#conta">crie uma conta grátis ou entre</a>.';
+  }
   TEMAS.forEach((t) => {
     const selecionado = temaSelecionadoCompra === t.id;
     const cartao = $(`#cartao-tema-${t.id}`);
@@ -327,15 +337,22 @@ function selecionarTema(id) {
 }
 
 function montarTemas() {
+  const logado = Boolean(sessao().token);
+  if (!logado) temaSelecionadoCompra = null; // vitrine: sem seleção/enquete
   $('#grade-temas').innerHTML = TEMAS.map((t) =>
     `<article class="cartao" id="cartao-tema-${t.id}">` +
-    `<label class="opcao selecao-tema"><input type="radio" name="tema-exposicao" value="${t.id}"> Tema da visita — quero comprar este tema</label>` +
+    (logado
+      ? `<label class="opcao selecao-tema"><input type="radio" name="tema-exposicao" value="${t.id}"> Tema da visita — quero comprar este tema</label>`
+      : '') +
     `<div class="icone">${t.icone}</div>` +
     `<span class="categoria">${escapar(t.categoria)}</span>` +
     `<h3>${escapar(t.titulo)}</h3><p>${escapar(t.descricao)}</p>` +
     `<p class="imersao">✨ ${escapar(t.imersao)}</p>` +
-    `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">–</strong> ingresso(s) vendido(s)<br>` +
+    `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">${vendidosPorTema[t.id] ?? '–'}</strong> ingresso(s) vendido(s)<br>` +
     `🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p>` +
+    (logado ? '' :
+      `<p class="preco-vitrine">Integral <strong>${formatarReais(PRECOS[1])}</strong> · Meia <strong>${formatarReais(PRECOS[2])}</strong> · Isenta <strong>${formatarReais(PRECOS[3])}</strong></p>` +
+      `<p class="cta-vitrine"><a class="botao-secundario" href="#conta">Cadastrar / entrar para votar e comprar</a></p>`) +
     `<div class="enquete" id="enquete-${t.id}" hidden><p class="nota">Carregando enquete...</p></div>` +
     // Mesmo quadro, logo depois de "Sua voz no evento": só no tema
     // selecionado, trocando apenas as informações de cada tema.
@@ -347,6 +364,7 @@ function montarTemas() {
   document.querySelectorAll('input[name=tema-exposicao]').forEach((r) =>
     r.addEventListener('change', () => selecionarTema(r.value)));
   atualizarTemasExibidos();
+  if (enquetes.length) desenharEnquetes();
 }
 
 function montarOpinioes(tema) {
@@ -407,6 +425,7 @@ async function carregarVendidos() {
   try {
     const contagem = await api('/api/temas/vendidos');
     contagem.forEach((c) => {
+      vendidosPorTema[c.tema] = c.vendidos;
       const el = $(`#vendidos-tema-${c.tema}`);
       if (el) el.textContent = c.vendidos;
     });
@@ -477,6 +496,8 @@ function definirModoConta(modo) {
   mostrarMsgConta('');
   $('#campo-nome').hidden = modo !== 'cadastrar';
   $('#campo-documento').hidden = modo !== 'cadastrar';
+  const faixaDemo = $('#faixa-demo-cadastro');
+  if (faixaDemo) faixaDemo.hidden = modo !== 'cadastrar';
   $('#campo-senha').hidden = modo === 'recuperar';
   $('#conta-senha').autocomplete = modo === 'cadastrar' ? 'new-password' : 'current-password';
   $('#btn-conta').textContent =
@@ -507,19 +528,20 @@ function atualizarEstatisticasPerfil() {
     total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-// Visibilidade por estado: deslogado vê só a tela de entrada minimalista
-// (texto da exposição + login/cadastro/recuperar senha), sem temas,
-// enquetes ou compra. Logado, o fluxo atual do cliente continua.
+// Visibilidade por estado: deslogado vê a tela de entrada acolhedora,
+// a vitrine de temas (preços e sessão fictícia, sem votar/comprar),
+// login/cadastro/recuperar senha e privacidade. Logado, o fluxo atual
+// do cliente continua. Gestor não aparece no site em nenhum estado.
 function aplicarVisibilidade() {
   const logado = Boolean(sessao().token);
   document.body.classList.toggle('deslogado', !logado);
-  $('#link-temas').hidden = !logado;
+  $('#link-temas').hidden = false;
   $('#link-comprar').hidden = !logado;
   const visiveis = !logado
-    ? ['hero-entrada', 'conta']
+    ? ['hero-entrada', 'temas', 'conta', 'privacidade']
     : perfilAberto
-      ? ['perfil']
-      : ['hero-museu', 'temas', 'comprar'];
+      ? ['perfil', 'privacidade']
+      : ['hero-museu', 'temas', 'comprar', 'privacidade'];
   document.querySelectorAll('main > section').forEach((secao) => {
     secao.hidden = !visiveis.includes(secao.id);
   });
@@ -549,6 +571,7 @@ function fecharPerfil(destino) {
 function atualizarConta() {
   const s = sessao();
   const logado = Boolean(s.token);
+  montarTemas();
   $('#link-conta').textContent = logado ? (s.nome.split(' ')[0] || 'Meu perfil') : 'Entrar';
   if (!perfilAberto) fecharPerfil();
   else aplicarVisibilidade();
@@ -572,6 +595,10 @@ $('#btn-perfil-comprar').addEventListener('click', () => fecharPerfil('#comprar'
 document.querySelectorAll('nav a[href="#temas"], nav a[href="#comprar"], .logo')
   .forEach((a) => a.addEventListener('click', () => { if (perfilAberto) fecharPerfil(); }));
 
+const ctaCadastrar = $('#cta-cadastrar');
+if (ctaCadastrar) ctaCadastrar.addEventListener('click', () => definirModoConta('cadastrar'));
+const ctaEntrar = $('#cta-entrar');
+if (ctaEntrar) ctaEntrar.addEventListener('click', () => definirModoConta('entrar'));
 $('#alternar-conta').addEventListener('click', (ev) => {
   ev.preventDefault();
   definirModoConta(modoConta === 'entrar' ? 'cadastrar' : 'entrar');
@@ -604,13 +631,13 @@ $('#form-conta').addEventListener('submit', async (ev) => {
   const docTipo = $('#conta-doc-tipo').value;
   const docNumero = $('#conta-doc-numero').value;
   if (modoConta === 'cadastrar' && !documentoValido(docTipo, docNumero))
-    return mostrarErroConta('Documento inválido. Confira o tipo escolhido e o número informado.');
+    return mostrarErroConta('Documento inválido. Confira o tipo e o número — ou deixe o número em branco: o documento é opcional e pode ser fictício para teste.');
 
   const btn = $('#btn-conta');
   const textoOriginal = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Aguarde...';
-  const aoEsperar = () => { btn.textContent = 'Acordando o servidor, aguarde...'; };
+  const aoEsperar = () => { btn.textContent = 'Acordando o servidor, aguarde...'; mostrarMsgConta('⏳ Acordando o servidor, alguns segundos... o plano gratuito dorme quando ninguém está usando.'); };
   try {
     if (modoConta === 'recuperar') {
       const dados = await api('/api/recuperar-senha', { metodo: 'POST', corpo: { email }, aoEsperar });
@@ -619,7 +646,7 @@ $('#form-conta').addEventListener('submit', async (ev) => {
       const caminho = modoConta === 'cadastrar' ? '/api/clientes' : '/api/login';
       const corpo = modoConta === 'cadastrar'
         ? { nome, email, senha,
-            ...(docTipo ? { documentoTipo: docTipo, documentoNumero: normalizarDoc(docTipo, docNumero) } : {}) }
+            ...(docTipo && docNumero.trim() ? { documentoTipo: docTipo, documentoNumero: normalizarDoc(docTipo, docNumero) } : {}) }
         : { email, senha };
       const dados = await api(caminho, { metodo: 'POST', corpo, aoEsperar });
       salvarSessao(dados);
@@ -861,6 +888,8 @@ function atualizarPagamento() {
   $('#resumo-total').textContent = formatarReais(PRECOS[ingresso] || 0);
   const pagamento = document.querySelector('input[name=pagamento]:checked')?.value;
   $('#bloco-pix').hidden = isenta || pagamento !== 'pix';
+  const faixaPix = $('#faixa-demo-pix');
+  if (faixaPix) faixaPix.hidden = $('#bloco-pix').hidden;
 }
 document.querySelectorAll('input[name=ingresso]').forEach((r) =>
   r.addEventListener('change', atualizarPagamento));
@@ -908,7 +937,7 @@ $('#form-compra').addEventListener('submit', async (ev) => {
   const docTipoCompra = $('#compra-doc-tipo').value;
   const docNumeroCompra = $('#compra-doc-numero').value;
   if (!documentoValido(docTipoCompra, docNumeroCompra))
-    return falhar('Documento inválido. Confira o tipo escolhido e o número informado.');
+    return falhar('Documento inválido. Confira o tipo e o número — ou deixe o número em branco: o documento é opcional e pode ser fictício para teste.');
 
   const btn = $('#btn-comprar');
   btn.disabled = true;
@@ -919,7 +948,7 @@ $('#form-compra').addEventListener('submit', async (ev) => {
       autenticado: true,
       corpo: { ingresso: Number(ingresso), tema: Number(tema), opiniao: Number(opiniao),
                formaPagamento: ingresso === '3' ? 'dinheiro' : pagamento,
-               ...(docTipoCompra ? { documentoTipo: docTipoCompra,
+               ...(docTipoCompra && docNumeroCompra.trim() ? { documentoTipo: docTipoCompra,
                  documentoNumero: normalizarDoc(docTipoCompra, docNumeroCompra) } : {}) },
       aoEsperar: () => { btn.textContent = 'Acordando o servidor, aguarde...'; },
     });
@@ -962,19 +991,19 @@ $('#form-documento').addEventListener('submit', async (ev) => {
   const erro = $('#erro-documento');
   const msg = $('#msg-documento');
   erro.hidden = true; msg.hidden = true;
-  if (!tipo || !documentoValido(tipo, numero)) {
-    erro.textContent = 'Documento inválido. Confira o tipo escolhido e o número informado.';
+  if (!documentoValido(tipo, numero)) {
+    erro.textContent = 'Documento inválido. Confira o tipo e o número — ou deixe em branco: é opcional e pode ser fictício para teste.';
     erro.hidden = false;
     return;
   }
   try {
     const dados = await api('/api/meu-documento', { metodo: 'PATCH', autenticado: true,
-      corpo: { documentoTipo: tipo, documentoNumero: normalizarDoc(tipo, numero) } });
+      corpo: numero.trim() ? { documentoTipo: tipo, documentoNumero: normalizarDoc(tipo, numero) } : { documentoTipo: null, documentoNumero: null } });
     const c = dados.cliente || {};
-    meuDocumento = { tipo: c.documentoTipo, numero: c.documentoNumero || '',
-      mascarado: c.documentoMascarado || mascararDocumento(c.documentoTipo, c.documentoNumero) };
+    meuDocumento = c.documentoTipo ? { tipo: c.documentoTipo, numero: c.documentoNumero || '',
+      mascarado: c.documentoMascarado || mascararDocumento(c.documentoTipo, c.documentoNumero) } : null;
     preencherDocumento();
-    msg.textContent = 'Documento salvo no seu cadastro.';
+    msg.textContent = meuDocumento ? 'Documento salvo no seu cadastro.' : 'Documento removido. Ele é opcional: você pode testar sem ele.';
     msg.hidden = false;
   } catch (e) {
     erro.textContent = e.message;
@@ -995,14 +1024,15 @@ document.querySelectorAll('.btn-olho').forEach((btn) =>
     campo.focus();
   }));
 
-montarTemas();
 atualizarPagamento();
 definirModoConta('entrar');
 atualizarConta();
-// Deslogado: nada de temas/enquetes/compra, nem chamadas para carregá-los.
+// Aquecer a API ao abrir a tela (cold start do Render) e carregar a
+// contagem pública da vitrine; deslogado não vota nem compra.
+acordarServidor().catch(() => {});
+carregarVendidos();
 if (sessao().token) {
   carregarEnquetes();
-  carregarVendidos();
   carregarMeuDocumento();
 }
 if (tokenReset && emailReset) $('#conta').scrollIntoView();

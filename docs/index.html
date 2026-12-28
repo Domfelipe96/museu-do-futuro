@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Museu do Futuro — Bilheteria</title>
 <meta name="description" content="O Museu do Futuro apresenta temas da atualidade de forma futurista, em um processo de imersão para você se sentir literalmente dentro do evento — muito mais do que visitante ou telespectador, um integrante dele. Temas: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo.">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body class="deslogado">
 <header class="topo">
   <a class="logo" href="#inicio">🏛️ Museu do Futuro</a>
   <nav>
-    <a href="#temas" id="link-temas" hidden>Temas e enquetes</a>
+    <a href="#temas" id="link-temas">Temas em exposição</a>
     <a href="#comprar" id="link-comprar" hidden>Comprar ingresso</a>
     <a href="#conta" id="link-conta">Entrar</a>
   </nav>
@@ -23,7 +23,9 @@
     <h1>🏛️ Museu do Futuro</h1>
     <p>A ideia do Museu do Futuro é fazer uma apresentação futurista de temas da atualidade utilizando um processo de imersão, para que você se sinta literalmente dentro do evento — sendo muito mais do que apenas um visitante ou telespectador, servindo realmente como um integrante do evento.</p>
     <p>No momento, a exposição futurista é sobre quatro temas: ⚽ Copa do Mundo Feminina 2027 no Brasil, 🏅 Olimpíadas Los Angeles 2028, 🎨 Arte Urbana e Grafite e 🎬 Cinema Brasileiro Contemporâneo.</p>
-    <p>Entre na sua conta ou cadastre-se para viver a exposição, votar nas enquetes e comprar seu ingresso.</p>
+    <p>Veja os temas, preços e a próxima sessão fictícia aqui embaixo, sem precisar de conta. Para votar e comprar, entre ou cadastre-se.</p>
+    <p class="faixa-demo" role="note">🧪 Projeto de demonstração — nenhum pagamento real é cobrado e o ingresso é fictício.</p>
+    <p><a class="botao" href="#conta" id="cta-cadastrar">Criar conta grátis</a> <a class="botao-secundario" href="#conta" id="cta-entrar">Já tenho conta</a></p>
   </section>
 
   <section class="hero" id="hero-museu" hidden>
@@ -42,6 +44,7 @@
   <section id="conta">
     <h2>Minha conta</h2>
     <form id="form-conta" novalidate>
+      <p class="faixa-demo" id="faixa-demo-cadastro" role="note" hidden>🧪 Projeto de demonstração — nenhum pagamento real é cobrado e o ingresso é fictício.</p>
       <label id="campo-nome" hidden>Seu nome
         <input id="conta-nome" type="text" autocomplete="name" placeholder="Nome completo">
       </label>
@@ -58,10 +61,10 @@
             <option value="passaporte">Passaporte</option>
           </select>
         </label>
-        <label>Número do documento
-          <input id="conta-doc-numero" type="text" inputmode="text" autocomplete="off" placeholder="Informe o número do documento">
+        <label>Número do documento (opcional)
+          <input id="conta-doc-numero" type="text" inputmode="text" autocomplete="off" placeholder="Pode deixar em branco">
         </label>
-        <p class="nota">Usado só para pré-preencher sua compra e o ingresso em PDF. Nas listagens ele aparece mascarado.</p>
+        <p class="nota"><strong>Documento opcional:</strong> você pode deixar em branco e testar sem ele. Se quiser preencher, pode usar um documento fictício de teste — não precisa ser o seu documento real. Ele só pré-preenche a compra e o ingresso em PDF, e nas listagens aparece mascarado.</p>
       </div>
       <label id="campo-senha">Senha
         <span class="senha-wrap"><input id="conta-senha" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres"><button type="button" class="btn-olho" data-alvo="conta-senha" aria-label="Mostrar senha" aria-pressed="false">👁️</button></span>
@@ -71,7 +74,8 @@
       <button class="botao" type="submit" id="btn-conta">Entrar</button>
       <p class="nota">
         <a href="#" id="alternar-conta">Ainda não tem conta? Cadastre-se</a> ·
-        <a href="#" id="link-recuperar">Esqueci minha senha</a>
+        <a href="#" id="link-recuperar">Esqueci minha senha</a> ·
+        <a href="#privacidade">Privacidade</a>
       </p>
     </form>
     <form id="form-redefinir" novalidate hidden>
@@ -88,6 +92,7 @@
 
   <section id="comprar" hidden>
     <h2>Comprar ingresso</h2>
+    <p class="faixa-demo" role="note">🧪 Projeto de demonstração — nenhum pagamento real é cobrado e o ingresso é fictício.</p>
     <form id="form-compra" novalidate>
       <fieldset>
         <legend>Tipo de ingresso</legend>
@@ -106,7 +111,7 @@
         <div id="opcoes-opiniao"></div>
       </fieldset>
       <fieldset id="bloco-documento-compra">
-        <legend>Seu documento</legend>
+        <legend>Seu documento (opcional)</legend>
         <p class="nota" id="nota-documento-compra">Pré-preenchido do seu cadastro. Confira antes de finalizar; ele sai no seu ingresso em PDF.</p>
         <label>Tipo de documento
           <select id="compra-doc-tipo">
@@ -117,9 +122,10 @@
             <option value="passaporte">Passaporte</option>
           </select>
         </label>
-        <label>Número do documento
-          <input id="compra-doc-numero" type="text" autocomplete="off" placeholder="Informe o número do documento">
+        <label>Número do documento (opcional)
+          <input id="compra-doc-numero" type="text" autocomplete="off" placeholder="Pode deixar em branco">
         </label>
+        <p class="nota">Pode deixar em branco: a compra de demonstração funciona sem documento. Se preencher para teste, pode ser um documento fictício — não precisa ser o seu real.</p>
       </fieldset>
       <fieldset id="bloco-pagamento">
         <legend>Forma de pagamento</legend>
@@ -128,6 +134,7 @@
         <label class="opcao"><input type="radio" name="pagamento" value="credito"> Crédito</label>
         <label class="opcao"><input type="radio" name="pagamento" value="pix" checked> PIX</label>
         <p class="nota" id="nota-pagamento">É só a forma escolhida que fica registrada — nenhum dado de cartão é pedido.</p>
+        <p class="faixa-demo" id="faixa-demo-pix" role="note">🧪 Projeto de demonstração — nenhum pagamento real é cobrado e o ingresso é fictício. Não pague este PIX.</p>
         <div class="qr-container" id="bloco-pix">
           <img src="qrcode-pix.png" alt="Código QR para PIX">
           <div class="tipo">Chave PIX: CNPJ</div>
@@ -177,8 +184,9 @@
         </select>
       </label>
       <label>Número do documento
-        <input id="perfil-doc-numero" type="text" autocomplete="off" placeholder="Informe o número do documento">
+        <input id="perfil-doc-numero" type="text" autocomplete="off" placeholder="Pode deixar em branco">
       </label>
+      <p class="nota">Documento opcional e pode ser fictício para teste. Deixar em branco não trava nada.</p>
       <p class="erro" id="erro-documento" role="alert" hidden></p>
       <p class="nota" id="msg-documento" hidden></p>
       <button class="botao-secundario" type="submit">Salvar documento</button>
@@ -194,12 +202,22 @@
     </div>
   </section>
 
+  <section id="privacidade">
+    <h2>Privacidade</h2>
+    <div class="cartao privacidade">
+      <p>O Museu do Futuro é um <strong>projeto pessoal de demonstração</strong> de Felipe Domiciano de Menezes. Nenhum pagamento real é cobrado e o ingresso é fictício.</p>
+      <p><strong>Quais dados são coletados:</strong> nome, e-mail e senha (guardada só em formato protegido, nunca em texto puro) ao criar a conta; documento apenas se você quiser informar (é opcional e pode ser fictício para teste); e os ingressos e votos que você registra usando o site.</p>
+      <p><strong>Para quê:</strong> só para o funcionamento da demonstração — entrar na sua conta, mostrar suas visitas, registrar seu voto nas enquetes e gerar sua credencial fictícia em PDF. O documento, quando informado, aparece mascarado nas listagens.</p>
+      <p><strong>Sem venda de dados:</strong> seus dados não são vendidos nem usados para publicidade. Para testar sem entregar dado sensível, cadastre-se com nome/e-mail de teste e deixe o documento em branco.</p>
+    </div>
+  </section>
+
 </main>
 
 <footer>
-  <p>Museu do Futuro — projeto de Felipe Domiciano de Menezes. Original em C (2023) preservado neste repositório.</p>
+  <p>Museu do Futuro — projeto de demonstração de Felipe Domiciano de Menezes. Nenhum pagamento real é cobrado e o ingresso é fictício. Original em C (2023) preservado neste repositório. · <a href="#privacidade">Privacidade</a></p>
 </footer>
 
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
