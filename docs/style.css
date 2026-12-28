@@ -121,3 +121,8 @@ form .faixa-demo,fieldset .faixa-demo{margin:0}
 footer a{color:var(--destaque2)}
 .preco-vitrine{margin-top:.8rem;color:var(--texto)!important;line-height:1.7}
 .cta-vitrine{margin-top:.9rem}
+
+/* enquete recém-aberta ao marcar o tema: destaque temporário */
+.enquete.destaque-enquete{animation:destaque-enquete 2.4s ease-out;border-radius:12px}
+@keyframes destaque-enquete{0%{box-shadow:0 0 0 2px var(--destaque);background:#2a230f}100%{box-shadow:0 0 0 0 transparent;background:transparent}}
+#msg-perfil{background:#122635;border:1px solid #1f547a;border-radius:12px;padding:.8rem 1rem;color:var(--texto)}

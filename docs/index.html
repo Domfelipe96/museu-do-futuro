@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Museu do Futuro — Bilheteria</title>
 <meta name="description" content="O Museu do Futuro apresenta temas da atualidade de forma futurista, em um processo de imersão para você se sentir literalmente dentro do evento — muito mais do que visitante ou telespectador, um integrante dele. Temas: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo.">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body class="deslogado">
 <header class="topo">
@@ -37,7 +37,7 @@
 
   <section id="temas" hidden>
     <h2>Temas em exposição</h2>
-    <p class="nota" id="temas-orientacao">Este é o campo do tema da visita: marque a bolinha do tema que você deseja comprar — a enquete “Sua voz no evento” aparece aqui mesmo, somente a do tema escolhido. <strong>Votar nela é obrigatório para concluir a compra.</strong></p>
+    <p class="nota" id="temas-orientacao">Este é o campo do tema da visita: marque a bolinha do tema que você deseja comprar — a enquete “Sua voz no evento” aparece aqui mesmo, somente a do tema escolhido. <strong>Vote para continuar — faz parte da experiência</strong> (o voto é necessário para concluir a compra de demonstração).</p>
     <div class="grade" id="grade-temas"></div>
   </section>
 
@@ -94,9 +94,9 @@
     <h2>Comprar ingresso</h2>
     <p class="faixa-demo" role="note">🧪 Projeto de demonstração — nenhum pagamento real é cobrado e o ingresso é fictício.</p>
     <form id="form-compra" novalidate>
-      <fieldset>
+      <fieldset id="bloco-tipo">
         <legend>Tipo de ingresso</legend>
-        <p class="nota">Escolha o tipo para testar — nada vem marcado e nenhum pagamento real é cobrado.</p>
+        <p class="nota">Escolha o tipo para testar — nada vem marcado e nenhum pagamento real é cobrado. Meia-entrada: para quem tem direito por lei (ex.: estudantes e idosos). Isenta: para públicos isentos previstos (ex.: crianças pequenas e pessoas com deficiência). Na demonstração, ninguém pede comprovação.</p>
         <label class="opcao"><input type="radio" name="ingresso" value="1"> Integral — R$ 49,90</label>
         <label class="opcao"><input type="radio" name="ingresso" value="2"> Meia-entrada — R$ 24,90</label>
         <label class="opcao"><input type="radio" name="ingresso" value="3"> Isenta — R$ 0,00</label>
@@ -104,7 +104,7 @@
       <fieldset>
         <legend>Tema da visita</legend>
         <p class="tema-escolhido" id="tema-escolhido">Nenhum tema escolhido ainda — marque a bolinha do tema em <a href="#temas">Temas em exposição</a>.</p>
-        <p class="nota" id="nota-voto-obrigatorio">Para concluir a compra, é obrigatório votar na enquete “Sua voz no evento” do tema escolhido em Temas em exposição.</p>
+        <p class="nota" id="nota-voto-obrigatorio">Vote para continuar — faz parte da experiência: o voto na enquete “Sua voz no evento” do tema escolhido, em Temas em exposição, é necessário para concluir a compra de demonstração.</p>
         <p class="nota" id="trocar-tema-wrap" hidden><a href="#temas" id="trocar-tema">Trocar o tema em Temas em exposição</a></p>
       </fieldset>
       <fieldset id="bloco-opiniao" hidden>
@@ -167,11 +167,13 @@
         <span class="selo" id="perfil-selo">Cliente</span>
       </div>
     </div>
+    <p class="nota" id="msg-perfil" role="status" hidden></p>
+    <p class="nota" id="perfil-carregando">Carregando suas informações — o servidor pode estar acordando, alguns segundos…</p>
     <div class="grade estatisticas-perfil">
-      <article class="cartao"><h3 id="stat-visitas">–</h3><p>Visitas feitas</p></article>
-      <article class="cartao"><h3 id="stat-temas">–</h3><p>Temas visitados</p></article>
-      <article class="cartao"><h3 id="stat-enquetes">–</h3><p>Enquetes respondidas</p></article>
-      <article class="cartao"><h3 id="stat-investido">–</h3><p>Total investido</p></article>
+      <article class="cartao"><h3 id="stat-visitas">…</h3><p>Visitas feitas</p></article>
+      <article class="cartao"><h3 id="stat-temas">…</h3><p>Temas visitados</p></article>
+      <article class="cartao"><h3 id="stat-enquetes">…</h3><p>Enquetes respondidas</p></article>
+      <article class="cartao"><h3 id="stat-investido">…</h3><p>Total simulado</p></article>
     </div>
     <h3>Meu documento</h3>
     <form id="form-documento" novalidate>
@@ -220,6 +222,6 @@
   <p>Museu do Futuro — projeto de demonstração de Felipe Domiciano de Menezes. Nenhum pagamento real é cobrado e o ingresso é fictício. Original em C (2023) preservado neste repositório. · <a href="#privacidade">Privacidade</a></p>
 </footer>
 
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>

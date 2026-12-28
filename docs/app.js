@@ -242,7 +242,7 @@ function proximaSessao(tema, agora = new Date()) {
   if (diasAteSabado === 0 && agora >= sessao) diasAteSabado = 7;
   sessao.setDate(sessao.getDate() + diasAteSabado);
   const dia = sessao.toLocaleDateString('pt-BR', { weekday: 'long' });
-  const data = sessao.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  const data = sessao.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const horario = sessao.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   return `${dia}, ${data} às ${horario}`;
 }
@@ -277,7 +277,7 @@ function atualizarTemasExibidos() {
     const logado = Boolean(sessao().token);
     orientacao.hidden = logado && Boolean(temaSelecionadoCompra);
     orientacao.innerHTML = logado
-      ? 'Este é o campo do tema da visita: marque a bolinha do tema que você deseja comprar — a enquete “Sua voz no evento” aparece aqui mesmo, somente a do tema escolhido. <strong>Votar nela é obrigatório para concluir a compra.</strong>'
+      ? 'Este é o campo do tema da visita: marque a bolinha do tema que você deseja comprar — a enquete “Sua voz no evento” aparece aqui mesmo, somente a do tema escolhido. <strong>Vote para continuar — faz parte da experiência</strong> (o voto é necessário para concluir a compra de demonstração).'
       : 'Vitrine da exposição: veja os temas, preços e a próxima sessão fictícia sem precisar de conta. Para votar na enquete e comprar o ingresso fictício, <a href="#conta">crie uma conta grátis ou entre</a>.';
   }
   TEMAS.forEach((t) => {
@@ -309,10 +309,10 @@ function atualizarResumoTema() {
   const notaVoto = $('#nota-voto-obrigatorio');
   if (notaVoto) {
     notaVoto.innerHTML = !tema
-      ? 'Para concluir a compra, é obrigatório votar na enquete “Sua voz no evento” do tema escolhido em Temas em exposição.'
+      ? 'Vote para continuar — faz parte da experiência: o voto na enquete “Sua voz no evento” do tema escolhido, em Temas em exposição, é necessário para concluir a compra de demonstração.'
       : votouNoTema(tema.id)
-        ? '🗳️ Voto registrado na enquete deste tema ✔ — requisito para concluir a compra cumprido. Você pode trocar o voto em Temas em exposição.'
-        : `🗳️ <strong>Votação obrigatória:</strong> vote na enquete “Sua voz no evento” de ${escapar(tema.titulo)} em <a href="#temas">Temas em exposição</a> para poder concluir a compra.`;
+        ? '🗳️ Voto registrado ✔ — você já pode continuar a compra. Para trocar o voto, volte a Temas em exposição.'
+        : `🗳️ <strong>Vote para continuar — faz parte da experiência:</strong> vote na enquete “Sua voz no evento” de ${escapar(tema.titulo)} em <a href="#temas">Temas em exposição</a> (o voto é necessário para concluir a compra de demonstração).`;
   }
 }
 
@@ -321,6 +321,15 @@ function selecionarTema(id) {
   montarOpinioes(temaPorId(id));
   atualizarTemasExibidos();
   desenharEnquetes();
+  // A enquete abre dentro do cartão, abaixo da dobra: rola até ela e
+  // destaca, para o visitante perceber que ela apareceu.
+  const caixa = $(`#enquete-${temaSelecionadoCompra}`);
+  if (caixa && !caixa.hidden) {
+    caixa.classList.remove('destaque-enquete');
+    void caixa.offsetWidth; // reinicia a animação de destaque
+    caixa.classList.add('destaque-enquete');
+    setTimeout(() => caixa.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
+  }
 }
 
 function montarTemas() {
@@ -335,10 +344,11 @@ function montarTemas() {
     `<span class="categoria">${escapar(t.categoria)}</span>` +
     `<h3>${escapar(t.titulo)}</h3><p>${escapar(t.descricao)}</p>` +
     `<p class="imersao">✨ ${escapar(t.imersao)}</p>` +
-    `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">${Number(vendidosPorTema[t.id]) || 0}</strong> ingresso(s) vendido(s)<br>` +
+    `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">${Number(vendidosPorTema[t.id]) || 0}</strong> ingresso(s) de demonstração emitidos<br>` +
     `🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p>` +
     (logado ? '' :
       `<p class="preco-vitrine">Integral <strong>${formatarReais(PRECOS[1])}</strong> · Meia <strong>${formatarReais(PRECOS[2])}</strong> · Isenta <strong>${formatarReais(PRECOS[3])}</strong></p>` +
+      `<p class="nota">Meia: quem tem direito por lei (ex.: estudantes e idosos). Isenta: públicos isentos previstos (ex.: crianças pequenas e pessoas com deficiência). Na demonstração, sem comprovação.</p>` +
       `<p class="cta-vitrine"><a class="botao-secundario" href="#conta">Cadastrar / entrar para votar e comprar</a></p>`) +
     `<div class="enquete" id="enquete-${t.id}" hidden><p class="nota">Carregando enquete...</p></div>` +
     // Mesmo quadro, logo depois de "Sua voz no evento": só no tema
@@ -380,10 +390,10 @@ function desenharEnquete(enquete) {
   const rodape = !liberada
     ? `🔒 ${Number(enquete.totalVotos) || 0} voto(s) · marque a bolinha deste tema aqui em “Temas em exposição” para liberar sua voz no evento${jaVotou ? ' e trocar seu voto' : ''}`
     : !logado
-      ? `${Number(enquete.totalVotos) || 0} voto(s) · tema selecionado ✔ · <a href="#conta">entre na sua conta</a> para votar — o voto é obrigatório para concluir a compra`
+      ? `${Number(enquete.totalVotos) || 0} voto(s) · tema selecionado ✔ · <a href="#conta">entre na sua conta</a> para votar — vote para continuar, faz parte da experiência`
       : jaVotou
-        ? `${Number(enquete.totalVotos) || 0} voto(s) · voto registrado ✔ requisito da compra cumprido · toque em outra opção para trocar seu voto`
-        : `${Number(enquete.totalVotos) || 0} voto(s) · <strong>votação obrigatória para concluir a compra</strong> · toque numa opção para votar`;
+        ? `${Number(enquete.totalVotos) || 0} voto(s) · voto registrado ✔ você já pode continuar · toque em outra opção para trocar seu voto`
+        : `${Number(enquete.totalVotos) || 0} voto(s) · <strong>vote para continuar — faz parte da experiência</strong> · toque numa opção para votar`;
   // Sequência do fluxo: já votou (agora ou antes) → botão para seguir à compra.
   const continuar = jaVotou && liberada
     ? '<button type="button" class="botao continuar-compra">Continuar a compra →</button>'
@@ -395,10 +405,22 @@ function desenharEnquete(enquete) {
     btn.addEventListener('click', () => votar(enquete.tema, Number(btn.dataset.opcao), caixa)));
   const btnContinuar = caixa.querySelector('.continuar-compra');
   if (btnContinuar) btnContinuar.addEventListener('click', () => {
-    $('#bloco-pagamento').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    const pagamento = document.querySelector('input[name=pagamento]:checked:not(:disabled)') ||
-      document.querySelector('input[name=pagamento]:not(:disabled)');
-    if (pagamento) pagamento.focus({ preventScroll: true });
+    // Nunca salta escolha: vai à primeira faltante (tipo → perfil →
+    // pagamento), para ninguém ver "Finalizar" sem ter escolhido o tipo.
+    const ingresso = document.querySelector('input[name=ingresso]:checked');
+    const opiniao = document.querySelector('input[name=opiniao]:checked');
+    if (!ingresso) {
+      $('#bloco-tipo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.querySelector('input[name=ingresso]')?.focus({ preventScroll: true });
+    } else if (!opiniao && !$('#bloco-opiniao').hidden) {
+      $('#bloco-opiniao').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.querySelector('input[name=opiniao]')?.focus({ preventScroll: true });
+    } else {
+      $('#bloco-pagamento').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const pagamento = document.querySelector('input[name=pagamento]:checked:not(:disabled)') ||
+        document.querySelector('input[name=pagamento]:not(:disabled)');
+      if (pagamento) pagamento.focus({ preventScroll: true });
+    }
   });
 }
 
@@ -505,6 +527,8 @@ function iniciais(nome) {
 }
 
 function atualizarEstatisticasPerfil() {
+  const carregando = $('#perfil-carregando');
+  if (carregando) carregando.hidden = Boolean(minhasVisitas);
   if (!minhasVisitas) return;
   $('#stat-visitas').textContent = minhasVisitas.length;
   $('#stat-temas').textContent =
@@ -623,8 +647,8 @@ $('#form-conta').addEventListener('submit', async (ev) => {
   const btn = $('#btn-conta');
   const textoOriginal = btn.textContent;
   btn.disabled = true;
-  btn.textContent = 'Aguarde...';
-  const aoEsperar = () => { btn.textContent = 'Acordando o servidor, aguarde...'; mostrarMsgConta('⏳ Acordando o servidor, alguns segundos... o plano gratuito dorme quando ninguém está usando.'); };
+  btn.textContent = modoConta === 'cadastrar' ? 'Criando conta — o servidor pode estar acordando, alguns segundos...' : modoConta === 'recuperar' ? 'Enviando — o servidor pode estar acordando, alguns segundos...' : 'Entrando — o servidor pode estar acordando, alguns segundos...';
+  const aoEsperar = () => { btn.textContent = 'Acordando o servidor, alguns segundos...'; mostrarMsgConta('⏳ Acordando o servidor, alguns segundos... o plano gratuito dorme quando ninguém está usando.'); };
   try {
     if (modoConta === 'recuperar') {
       const dados = await api('/api/recuperar-senha', { metodo: 'POST', corpo: { email }, aoEsperar });
@@ -636,8 +660,16 @@ $('#form-conta').addEventListener('submit', async (ev) => {
             ...(docTipo && docNumero.trim() ? { documentoTipo: docTipo, documentoNumero: normalizarDoc(docTipo, docNumero) } : {}) }
         : { email, senha };
       const dados = await api(caminho, { metodo: 'POST', corpo, aoEsperar });
+      const acabouDeCadastrar = modoConta === 'cadastrar';
       salvarSessao(dados);
       atualizarConta();
+      if (acabouDeCadastrar) {
+        const msgPerfil = $('#msg-perfil');
+        if (msgPerfil) {
+          msgPerfil.textContent = '✅ Conta criada com sucesso! Você já está dentro — escolha um tema em Temas em exposição para votar e testar a compra de demonstração.';
+          msgPerfil.hidden = false;
+        }
+      }
       carregarEnquetes();
       carregarVendidos();
       mostrarPerfil();
@@ -831,7 +863,7 @@ function baixarIngressoPdf(r, entrada, documento) {
 // ---------- minhas visitas ----------
 async function carregarMinhas() {
   const corpo = $('#lista-minhas');
-  corpo.innerHTML = '<tr><td colspan="5">Carregando suas visitas...</td></tr>';
+  corpo.innerHTML = '<tr><td colspan="5">Carregando suas visitas — o servidor pode estar acordando, alguns segundos…</td></tr>';
   try {
     minhasVisitas = await api('/api/minhas-respostas', { autenticado: true });
     corpo.innerHTML = minhasVisitas.length
@@ -923,7 +955,7 @@ $('#form-compra').addEventListener('submit', async (ev) => {
     const t = temaPorId(tema);
     falhar(votandoTema === tema
       ? 'Seu voto ainda está sendo registrado. Aguarde um instante e finalize de novo.'
-      : `Votação obrigatória: vote na enquete “Sua voz no evento” de ${t.titulo} em Temas em exposição para concluir a compra.`);
+      : `Vote para continuar — faz parte da experiência: vote na enquete “Sua voz no evento” de ${t.titulo} em Temas em exposição (o voto é necessário para concluir a compra de demonstração).`);
     const cartao = $(`#cartao-tema-${tema}`);
     (cartao || $('#temas')).scrollIntoView({ behavior: 'smooth', block: 'center' });
     const primeiraOpcao = document.querySelector(`#enquete-${tema} .enquete-opcao:not(:disabled)`);
@@ -956,7 +988,8 @@ $('#form-compra').addEventListener('submit', async (ev) => {
       <p>Ingresso <strong>${INGRESSOS[ingresso]}</strong> para <strong>${t.icone} ${escapar(t.titulo)}</strong>.</p>
       <p>Valor integral: <strong>${formatarReais(PRECOS[1])}</strong> · ${escapar(DESCONTO_ROTULOS[ingresso])}: <strong>${DESCONTOS[ingresso] ? `−${formatarReais(DESCONTOS[ingresso])}` : formatarReais(0)}</strong> · Total: <strong>${formatarReais(PRECOS[ingresso] || 0)}</strong>.</p>
       <p>Forma de pagamento: <strong>${escapar(PAGAMENTOS[dados.resposta.formaPagamento] || rotuloPagamento(dados.resposta))}</strong>.</p>
-      <p>Entrada nº ${escapar(dados.entrada)} registrada no banco. Boa visita ao Museu do Futuro!</p>
+      <p>Entrada nº ${escapar(dados.entrada)} registrada no sistema do projeto. Boa visita ao Museu do Futuro!</p>
+      <p class="faixa-demo" role="note">🧪 Nenhum pagamento real foi cobrado — ingresso fictício de demonstração.</p>
       <p><button type="button" class="botao" id="btn-baixar-ingresso">Baixar credencial de integrante (PDF)</button></p>
       <p class="nota">Credencial fictícia de integrante, gerada no seu navegador. Sua visita já aparece no seu perfil, em “Minhas visitas”, onde dá para baixar de novo.</p>`;
     $('#btn-baixar-ingresso').addEventListener('click', () =>
