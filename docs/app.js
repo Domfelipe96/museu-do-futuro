@@ -686,6 +686,11 @@ $('#form-conta').addEventListener('submit', async (ev) => {
 const parametros = new URLSearchParams(location.search);
 const tokenReset = parametros.get('token') || '';
 const emailReset = parametros.get('email') || '';
+// Token/e-mail ficam só em memória: limpa a barra de endereço já ao abrir,
+// para o link de redefinição não ficar no histórico nem ser compartilhado
+// por engano. A conclusão usa as variáveis acima, sem reler a URL.
+if (tokenReset || emailReset)
+  history.replaceState(null, '', location.pathname + location.hash);
 if (tokenReset && emailReset) {
   $('#form-conta').hidden = true;
   $('#form-redefinir').hidden = false;
