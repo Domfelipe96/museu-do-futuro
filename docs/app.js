@@ -855,7 +855,7 @@ async function carregarMinhas() {
 // Isenta seleciona Dinheiro automaticamente e abate o valor integral;
 // meia abate R$ 25,00. O resumo sempre fecha exato no total cobrado.
 function atualizarPagamento() {
-  const ingresso = document.querySelector('input[name=ingresso]:checked')?.value || '1';
+  const ingresso = document.querySelector('input[name=ingresso]:checked')?.value;
   const isenta = ingresso === '3';
   if (isenta) {
     const dinheiro = document.querySelector('input[name=pagamento][value=dinheiro]');
@@ -870,9 +870,9 @@ function atualizarPagamento() {
   const desconto = DESCONTOS[ingresso] || 0;
   $('#resumo-valor').textContent = formatarReais(PRECOS[1]);
   $('#resumo-desconto-rotulo').textContent = DESCONTO_ROTULOS[ingresso] || 'Desconto';
-  $('#resumo-desconto').textContent = desconto
-    ? `−${formatarReais(desconto)}` : formatarReais(0);
-  $('#resumo-total').textContent = formatarReais(PRECOS[ingresso] || 0);
+  $('#resumo-desconto').textContent = !ingresso ? '—'
+    : desconto ? `−${formatarReais(desconto)}` : formatarReais(0);
+  $('#resumo-total').textContent = ingresso ? formatarReais(PRECOS[ingresso] || 0) : '—';
   const pagamento = document.querySelector('input[name=pagamento]:checked')?.value;
   $('#bloco-pix').hidden = isenta || pagamento !== 'pix';
   const faixaPix = $('#faixa-demo-pix');
@@ -895,6 +895,17 @@ $('#form-compra').addEventListener('submit', async (ev) => {
   if (!sessao().token) {
     falhar('Entre na sua conta para finalizar a compra.');
     $('#conta').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  if (!ingresso) {
+    falhar('Escolha o tipo de ingresso para testar — nenhum vem marcado e nenhum pagamento real é cobrado.');
+    document.querySelector('input[name=ingresso]')?.focus();
+    return;
+  }
+  if (ingresso !== '3' && !pagamento) {
+    falhar('Escolha a forma de pagamento que quer simular — nenhuma vem pré-selecionada e nada é cobrado de verdade.');
+    $('#bloco-pagamento').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    document.querySelector('input[name=pagamento]:not(:disabled)')?.focus({ preventScroll: true });
     return;
   }
   if (!tema) {
@@ -920,7 +931,6 @@ $('#form-compra').addEventListener('submit', async (ev) => {
     return;
   }
   if (!opiniao) return falhar('Responda o que você acha e conhece sobre o tema.');
-  if (ingresso !== '3' && !pagamento) return falhar('Escolha a forma de pagamento.');
   const docTipoCompra = $('#compra-doc-tipo').value;
   const docNumeroCompra = $('#compra-doc-numero').value;
   if (!documentoValido(docTipoCompra, docNumeroCompra))

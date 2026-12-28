@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Museu do Futuro — Bilheteria</title>
 <meta name="description" content="O Museu do Futuro apresenta temas da atualidade de forma futurista, em um processo de imersão para você se sentir literalmente dentro do evento — muito mais do que visitante ou telespectador, um integrante dele. Temas: Copa do Mundo Feminina 2027, Olimpíadas Los Angeles 2028, Arte Urbana e Grafite e Cinema Brasileiro Contemporâneo.">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body class="deslogado">
 <header class="topo">
@@ -96,7 +96,8 @@
     <form id="form-compra" novalidate>
       <fieldset>
         <legend>Tipo de ingresso</legend>
-        <label class="opcao"><input type="radio" name="ingresso" value="1" checked> Integral — R$ 49,90</label>
+        <p class="nota">Escolha o tipo para testar — nada vem marcado e nenhum pagamento real é cobrado.</p>
+        <label class="opcao"><input type="radio" name="ingresso" value="1"> Integral — R$ 49,90</label>
         <label class="opcao"><input type="radio" name="ingresso" value="2"> Meia-entrada — R$ 24,90</label>
         <label class="opcao"><input type="radio" name="ingresso" value="3"> Isenta — R$ 0,00</label>
       </fieldset>
@@ -129,13 +130,14 @@
       </fieldset>
       <fieldset id="bloco-pagamento">
         <legend>Forma de pagamento</legend>
+        <p class="nota">Escolha só se quiser simular — nenhuma forma vem pré-selecionada.</p>
         <label class="opcao"><input type="radio" name="pagamento" value="dinheiro"> Dinheiro</label>
         <label class="opcao"><input type="radio" name="pagamento" value="debito"> Débito</label>
         <label class="opcao"><input type="radio" name="pagamento" value="credito"> Crédito</label>
-        <label class="opcao"><input type="radio" name="pagamento" value="pix" checked> PIX</label>
+        <label class="opcao"><input type="radio" name="pagamento" value="pix"> PIX</label>
         <p class="nota" id="nota-pagamento">É só a forma escolhida que fica registrada — nenhum dado de cartão é pedido.</p>
-        <p class="faixa-demo" id="faixa-demo-pix" role="note">🧪 Projeto de demonstração — nenhum pagamento real é cobrado e o ingresso é fictício. Não pague este PIX.</p>
-        <div class="qr-container" id="bloco-pix">
+        <p class="faixa-demo" id="faixa-demo-pix" role="note" hidden>🧪 Projeto de demonstração — nenhum pagamento real é cobrado e o ingresso é fictício. Não pague este PIX.</p>
+        <div class="qr-container" id="bloco-pix" hidden>
           <img src="qrcode-pix.png" alt="Código QR para PIX">
           <div class="tipo">Chave PIX: CNPJ</div>
           <div class="cnpj">12.345.678/0001-90</div><br>
@@ -146,7 +148,7 @@
         <legend>Resumo</legend>
         <p>Valor integral: <strong id="resumo-valor">R$ 49,90</strong></p>
         <p><span id="resumo-desconto-rotulo">Desconto</span>: <strong id="resumo-desconto">R$ 0,00</strong></p>
-        <p>Total: <strong id="resumo-total">R$ 49,90</strong></p>
+        <p>Total: <strong id="resumo-total">—</strong></p>
       </fieldset>
       <p class="lgpd">🔒 Seus dados estão seguros de acordo com a LGPD (Lei nº 13.709/2018).</p>
       <p class="erro" id="erro" role="alert" hidden></p>
@@ -218,6 +220,6 @@
   <p>Museu do Futuro — projeto de demonstração de Felipe Domiciano de Menezes. Nenhum pagamento real é cobrado e o ingresso é fictício. Original em C (2023) preservado neste repositório. · <a href="#privacidade">Privacidade</a></p>
 </footer>
 
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
