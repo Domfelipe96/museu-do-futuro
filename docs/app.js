@@ -80,23 +80,10 @@ function documentoValido(tipo, numeroBruto) {
   if (!String(numeroBruto || '').trim()) return true; // opcional: em branco sempre funciona
   if (!ROTULOS_DOCUMENTO[tipo]) return false;
   const n = normalizarDoc(tipo, numeroBruto);
-  if (tipo === 'cpf') {
-    if (!/^\d{11}$/.test(n) || /^(\d)\1{10}$/.test(n)) return false;
-    const dig = (base, peso) => { let soma = 0;
-      for (let i = 0; i < base.length; i++) soma += Number(base[i]) * (peso - i);
-      const r = (soma * 10) % 11; return r === 10 ? 0 : r; };
-    return dig(n.slice(0, 9), 10) === Number(n[9]) && dig(n.slice(0, 10), 11) === Number(n[10]);
-  }
-  if (tipo === 'cnh') {
-    if (!/^\d{11}$/.test(n) || /^(\d)\1{10}$/.test(n)) return false;
-    let s1 = 0; let s2 = 0;
-    for (let i = 0; i < 9; i++) { s1 += Number(n[i]) * (9 - i); s2 += Number(n[i]) * (i + 1); }
-    let dv1 = s1 % 11; let desc = 0;
-    if (dv1 >= 10) { dv1 = 0; desc = 2; }
-    let dv2 = (s2 % 11) - desc; if (dv2 < 0) dv2 += 11; if (dv2 >= 10) dv2 = 0;
-    return dv1 === Number(n[9]) && dv2 === Number(n[10]);
-  }
-  return tipo === 'rg' ? /^[A-Z0-9]{5,14}$/.test(n) : /^[A-Z0-9]{6,12}$/.test(n);
+  // Projeto demonstrativo: documento pode ser fictício, então só o formato
+  // é exigido (sem dígito verificador) — numeração de teste não trava.
+  if (tipo === 'cpf' || tipo === 'cnh') return /^\d{11}$/.test(n);
+  return tipo === 'rg' ? /^[A-Z0-9]{3,14}$/.test(n) : /^[A-Z0-9]{4,12}$/.test(n);
 }
 const formatarDocumento = (tipo, numero) => {
   const n = normalizarDoc(tipo, numero);
@@ -348,7 +335,7 @@ function montarTemas() {
     `<span class="categoria">${escapar(t.categoria)}</span>` +
     `<h3>${escapar(t.titulo)}</h3><p>${escapar(t.descricao)}</p>` +
     `<p class="imersao">✨ ${escapar(t.imersao)}</p>` +
-    `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">${vendidosPorTema[t.id] ?? '–'}</strong> ingresso(s) vendido(s)<br>` +
+    `<p class="tema-info">🎟️ <strong id="vendidos-tema-${t.id}">${Number(vendidosPorTema[t.id]) || 0}</strong> ingresso(s) vendido(s)<br>` +
     `🕢 Próxima sessão (fictícia): ${escapar(proximaSessao(t))}</p>` +
     (logado ? '' :
       `<p class="preco-vitrine">Integral <strong>${formatarReais(PRECOS[1])}</strong> · Meia <strong>${formatarReais(PRECOS[2])}</strong> · Isenta <strong>${formatarReais(PRECOS[3])}</strong></p>` +
@@ -383,20 +370,20 @@ function desenharEnquete(enquete) {
   const opcoes = enquete.opcoes.map((o) => {
     const minha = enquete.meuVoto === o.opcao;
     const resultado = jaVotou
-      ? `<span class="enquete-barra"><span style="width:${o.percentual}%"></span></span>` +
-        `<span class="enquete-pct">${o.votos} voto(s)</span>`
+      ? `<span class="enquete-barra"><span style="width:${Math.min(100, Math.max(0, Number(o.percentual) || 0))}%"></span></span>` +
+        `<span class="enquete-pct">${Number(o.votos) || 0} voto(s)</span>`
       : '';
     return `<button type="button" class="enquete-opcao${minha ? ' minha' : ''}" ` +
-      `data-tema="${enquete.tema}" data-opcao="${o.opcao}" aria-pressed="${minha}"${liberada ? '' : ' disabled'}>` +
+      `data-tema="${Number(enquete.tema) || 0}" data-opcao="${Number(o.opcao) || 0}" aria-pressed="${minha}"${liberada ? '' : ' disabled'}>` +
       `<span class="enquete-texto">${minha ? '✔ ' : ''}${escapar(o.texto)}</span>${resultado}</button>`;
   }).join('');
   const rodape = !liberada
-    ? `🔒 ${enquete.totalVotos} voto(s) · marque a bolinha deste tema aqui em “Temas em exposição” para liberar sua voz no evento${jaVotou ? ' e trocar seu voto' : ''}`
+    ? `🔒 ${Number(enquete.totalVotos) || 0} voto(s) · marque a bolinha deste tema aqui em “Temas em exposição” para liberar sua voz no evento${jaVotou ? ' e trocar seu voto' : ''}`
     : !logado
-      ? `${enquete.totalVotos} voto(s) · tema selecionado ✔ · <a href="#conta">entre na sua conta</a> para votar — o voto é obrigatório para concluir a compra`
+      ? `${Number(enquete.totalVotos) || 0} voto(s) · tema selecionado ✔ · <a href="#conta">entre na sua conta</a> para votar — o voto é obrigatório para concluir a compra`
       : jaVotou
-        ? `${enquete.totalVotos} voto(s) · voto registrado ✔ requisito da compra cumprido · toque em outra opção para trocar seu voto`
-        : `${enquete.totalVotos} voto(s) · <strong>votação obrigatória para concluir a compra</strong> · toque numa opção para votar`;
+        ? `${Number(enquete.totalVotos) || 0} voto(s) · voto registrado ✔ requisito da compra cumprido · toque em outra opção para trocar seu voto`
+        : `${Number(enquete.totalVotos) || 0} voto(s) · <strong>votação obrigatória para concluir a compra</strong> · toque numa opção para votar`;
   // Sequência do fluxo: já votou (agora ou antes) → botão para seguir à compra.
   const continuar = jaVotou && liberada
     ? '<button type="button" class="botao continuar-compra">Continuar a compra →</button>'
@@ -625,7 +612,7 @@ $('#form-conta').addEventListener('submit', async (ev) => {
   mostrarErroConta('');
   mostrarMsgConta('');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return mostrarErroConta('Digite um e-mail válido.');
-  if (modoConta === 'cadastrar' && nome.length < 3) return mostrarErroConta('Digite seu nome para continuar.');
+  if (modoConta === 'cadastrar' && nome.length < 2) return mostrarErroConta('Digite seu nome para continuar.');
   if (modoConta !== 'recuperar' && senha.length < 6)
     return mostrarErroConta('A senha precisa de pelo menos 6 caracteres.');
   const docTipo = $('#conta-doc-tipo').value;
